@@ -1,0 +1,1441 @@
+# Logbook Computer Architecture & Synthesis
+# Dilmukhammed Bergenev, 583528
+
+# Week 1
+
+**3-bit Adder**
+
+Here the implementation of 3-bit Adder. I used the fulladder which was provided in brightspace, then i created the entity for 3-bit Adder, where i use 3 fulladders that have connected Carry out, i have set signals for it: cout0 for wiring the Cout of first fulladder to Cin of the second fulladder and cout1 for Cout of second fulladder to Cin of last one, and the Cout of last one is the Cout for the whole 3-bit adder.
+
+```vhdl
+
+library ieee; use ieee.std_logic_1164.all;
+
+entity bit3adder is
+    port(a, b : in STD_LOGIC_VECTOR(2 downto 0);
+         s : out STD_LOGIC_VECTOR(2 downto 0);
+         cout: out STD_LOGIC);
+end;
+
+architecture RTL of bit3adder is
+    signal cout0, cout1: STD_LOGIC;
+begin
+    fullbitadder0 : entity work.fulladder
+        port map(
+            a    => a(0),
+            b    => b(0),
+            cin  => '0',
+            s    => s(0),
+            cout => cout0
+        );
+    
+    fullbitadder1 : entity work.fulladder
+        port map(
+            a    => a(1),
+            b    => b(1),
+            cin  => cout0,
+            s    => s(1),
+            cout => cout1
+        );
+    
+    fullbitadder2 : entity work.fulladder
+        port map(
+            a    => a(2),
+            b    => b(2),
+            cin  => cout1,
+            s    => s(2),
+            cout => cout
+        );
+    
+end architecture RTL;
+
+```
+
+Then i wrote testbench for this program. There are two loops, to check every possible pair of A and B inputs, and in the assert it is checked if the result of adder suits the actual numbers from loop.g
+
+```vhdl
+
+library ieee; use ieee.std_logic_1164.all; use ieee.NUMERIC_STD.all;
+
+entity bit3adder_tb is
+end;
+
+architecture sim of bit3adder_tb is
+    signal a_tb, b_tb : STD_LOGIC_VECTOR(2 downto 0);
+    signal s_tb : STD_LOGIC_VECTOR(2 downto 0);
+    signal cout : STD_LOGIC;
+begin
+    dut : entity work.bit3adder
+        port map(
+            a    => a_tb,
+            b    => b_tb,
+            s    => s_tb,
+            cout => cout
+        );
+    
+    stimulus : process
+    begin 
+        for i in 0 to 7 loop
+            for j in 0 to 7 loop
+                a_tb <= STD_LOGIC_VECTOR(TO_UNSIGNED(i, 3));
+                b_tb <= STD_LOGIC_VECTOR(TO_UNSIGNED(j, 3));
+                wait for 10 ns;
+                assert (cout & s_tb) = STD_LOGIC_VECTOR(TO_UNSIGNED(i + j, 4))
+                    report "fail: n = " & integer'image(i + j)
+                    severity error;
+            end loop;
+        end loop;
+
+        report "all tests done";
+        wait;
+    end process stimulus;
+end;
+
+```
+
+And here is the simulation of this in GTKWAVE.
+
+![](images/screenshot_2026-11-09_19-37-51.png)
+
+The photo of FPGA with led toggle, with first not pressed button KEY0:
+
+![](images/led1.jpg)
+
+And photo after i pressed the button and now it toggled. For the clk i've set pin to push button KEY0 with 3.3 V SCHMITT TRIGGER"
+
+![](images/led2.jpg)
+
+The photo of FPGA with fulladder. I've set switches for bit 0 to 1 and for the Cin to 1 too, so the output gives 0 for the sum and 1 for the Cout.
+
+![](images/fulladder.jpg)
+
+The image with 3bitadder on the FPGA. Here the A is 7 and B is 7, so the output is E in hex.
+
+![](images/3bitadder.jpg)
+
+**2 to 4 decoder**
+
+I wrote tests for the code provided in Brightspace and it works. Here is the code for tests:
+
+```vhdl
+
+library ieee; use ieee.std_logic_1164.all;
+
+entity decoder2_4_tb is
+end;
+
+architecture sim of decoder2_4_tb is
+    signal a_tb : STD_LOGIC_VECTOR(1 downto 0); 
+    signal y_tb : STD_LOGIC_VECTOR(3 downto 0);
+
+begin
+    dut : entity work.decoder2_4
+        port map(
+            a => a_tb,
+            y => y_tb
+        );
+
+    stimulus : process
+    begin
+        a_tb <= "00";
+        wait for 10 ns;
+        assert y_tb = "0001" report "fail a_tb = 00" severity error;
+        
+        a_tb <= "01";
+        wait for 10 ns;
+        assert y_tb = "0010" report "fail a_tb = 01" severity error;
+
+        a_tb <= "10";
+        wait for 10 ns;
+        assert y_tb = "0100" report "fail a_tb = 10" severity error;
+
+        a_tb <= "11";
+        wait for 10 ns;
+        assert y_tb = "1000" report "fail a_tb = 11" severity error;
+
+        report "all tests done";
+        wait;
+    end process stimulus;
+
+end architecture sim;
+
+```
+
+And the simulation from GTKWAVE:
+
+![](images/screenshot_2026-11-09_19-51-19.png)
+
+And the picture of decoder on the FPGA. The bits are set 11 so the output is 1000.
+
+![](images/4to2.jpg)
+
+**4 to 1 multiplexer**
+
+For the implementation of 4 to 1 multiplexer i wrote all the cases for each select pair of bits to output the corresponded data input.
+
+```vhdl
+
+library ieee;
+use ieee.std_logic_1164.all;
+use ieee.numeric_std.all;
+
+entity mux4to1 is
+    port(
+        data : in std_logic_vector(3 downto 0);
+        slt : in std_logic_vector(1 downto 0);
+        y : out std_logic
+    );
+end entity mux4to1;
+
+architecture RTL of mux4to1 is
+    
+begin
+    process(all)
+    begin
+        case slt is 
+            when "00" => y <= data(0);
+            when "01" => y <= data(1);
+            when "10" => y <= data(2);
+            when "11" => y <= data(3);
+            when others => y <= '0';
+        end case;
+    end process;
+end architecture RTL;
+
+```
+
+Also here is the testbench for this. It is loop over all possible data inputs, and for each there is a loop inside for select input and then it is checked if the output signal is equal to the loop value.
+
+```vhdl
+
+library ieee;
+use ieee.std_logic_1164.all;
+use ieee.numeric_std.all;
+
+entity mux4to1_tb is
+end entity mux4to1_tb;
+
+architecture sim of mux4to1_tb is
+    signal data_tb : std_logic_vector(3 downto 0);
+    signal slt_tb : std_logic_vector(1 downto 0);
+    signal y_tb : std_logic;
+begin
+    dut : entity work.mux4to1
+        port map(
+            data => data_tb,
+            slt  => slt_tb,
+            y    => y_tb
+        );
+    
+    stimulus : process
+    begin 
+        for i in 0 to 15 loop
+            for j in 0 to 3 loop
+                data_tb <= STD_LOGIC_VECTOR(TO_UNSIGNED(i, 4));
+                slt_tb <= STD_LOGIC_VECTOR(TO_UNSIGNED(j, 2));
+                wait for 10 ns;
+                assert y_tb = data_tb(j) report "fail data = " & integer'image(i) severity error;
+            end loop;
+        end loop;
+    
+    report "all tests done";
+    wait;
+    end process stimulus;
+end architecture sim;
+
+```
+
+And here is the screenshot from GTKWAVE:
+
+![](images/screenshot_2026-11-09_20-53-30.png)
+
+The image of mux on the FPGA. The data is 1000, i hope you can see that SW5 is on, and the select is 11, so the output shows 1
+
+![](images/mux.jpg)
+
+**7-segment decoder**
+
+For the 7-segment decoder i created an entity for decoding 4 bits to 8 bits output for the 7-segment display, the output includes decimal point to it is 8 bits. And the cases are from 0 to F.
+
+```vhdl
+
+library ieee;
+use ieee.std_logic_1164.all;
+use ieee.numeric_std.all;
+
+entity decoder4to7 is
+    port(
+        input4bits : in std_logic_vector(3 downto 0);
+        out8bits : out std_logic_vector(7 downto 0)
+    );
+end entity decoder4to7;
+
+architecture RTL of decoder4to7 is
+begin
+    process(input4bits)
+    begin
+        case input4bits is
+            when "0000" => out8bits <= "11000000";
+            when "0001" => out8bits <= "11111001";
+            when "0010" => out8bits <= "10100100";
+            when "0011" => out8bits <= "10110000";
+            when "0100" => out8bits <= "10011001";
+            when "0101" => out8bits <= "10010010";
+            when "0110" => out8bits <= "00000010";
+            when "0111" => out8bits <= "11111000";
+            when "1000" => out8bits <= "10000000";
+            when "1001" => out8bits <= "00011000";
+            when "1010" => out8bits <= "10001000";
+            when "1011" => out8bits <= "00000011";
+            when "1100" => out8bits <= "01000110";
+            when "1101" => out8bits <= "00100001";
+            when "1110" => out8bits <= "10000110";
+            when "1111" => out8bits <= "10001110";
+            when others => out8bits <= "00000000";
+        end case;
+    end process;
+end architecture RTL;
+
+```
+
+Next step is to create entity for the 7-segment decoder itself. It uses the entity which was already created before the 3bitadder and puts its result to the 4 to 8 bits decoder that is shown above.
+
+```vhdl 
+
+library ieee;
+use ieee.std_logic_1164.all;
+use ieee.numeric_std.all;
+
+entity decoder7segment is
+    port(
+        segments : out std_logic_vector(7 downto 0);
+        a_input : in std_logic_vector(2 downto 0);
+        b_input : in std_logic_vector(2 downto 0)
+    );
+end entity decoder7segment;
+
+architecture RTL of decoder7segment is
+    signal s_g : std_logic_vector(2 downto 0);
+    signal cout_g : std_logic;
+begin
+    bit3adder : entity work.bit3adder
+        port map(
+            a    => a_input,
+            b    => b_input,
+            s    => s_g,
+            cout => cout_g
+        );
+    
+    decoder4to7 : entity work.decoder4to7
+        port map(
+            input4bits => cout_g & s_g,
+            out8bits   => segments
+        );
+end architecture RTL;
+
+```
+
+The visualization from GTKWAVE:
+
+![](images/screenshot_2026-11-10_15-57-03.png)
+
+
+The use of it on the FPGA is shown above in the 3bitadder picture.
+
+# Week 2
+
+1. Sequential Circuit Example:
+
+**This design is synchronous** because it uses CLK line and makes actions on rising edges.
+
+**This circuit is sequential** because it stores led_state on which the next state is decided.
+
+**The state signal** needed to store the state of led to toggle it each clk rising edge.
+
+2. **4-bit counter**
+
+For the implementation of 4-bit counter it is checked if the clock reached the rising edge. Then based on the reset and enable "flags" the actions are being made, for storing counter value i use signal with unsigned type. After every edge the count rewritten using counter state.
+
+```vhdl
+
+library ieee;
+use ieee.std_logic_1164.all;
+use ieee.numeric_std.all;
+
+entity bit4counter is
+    port(
+        clk : in std_logic;
+        rst : in std_logic;
+        en : in STD_LOGIC;
+        count : out std_logic_vector(3 downto 0)
+    );
+end entity bit4counter;
+
+architecture RTL of bit4counter is
+    signal count_state : unsigned(3 downto 0) := (others => '0');
+begin
+    process(clk, rst)
+        begin
+            if rst then
+                count_state <= (others => '0');
+            elsif rising_edge(clk) then
+                if en = '1' then
+                    count_state <= count_state + 1;
+                end if;
+            end if;
+    end process;
+    count <= STD_LOGIC_VECTOR(count_state);
+end architecture RTL;
+
+```
+
+The tests for this program. 
+To test counter the basic loop was created, counter resets after value is equal to 10 by setting reset flag to 1. To test enable switch the enable signal set to 0 when loop reaches 1000 and toggled when 1050, the effect of all this visible on the GTKWAVE visualization. 
+
+![](images/screenshot_2026-11-10_19-21-38.png)
+
+Here it can be seen, that when enable is low the count outputs 0 and when it is returned to 1 the counting process continues. Also the effect of reset switch can be seen here.
+
+```vhdl
+
+library ieee;
+use ieee.std_logic_1164.all;
+use ieee.numeric_std.all;
+use std.env.all;
+
+entity bit4counter_tb is
+end entity bit4counter_tb;
+
+architecture sim of bit4counter_tb is
+    signal clk_tb : std_logic := '0';
+    signal rst_tb : std_logic := '0';
+    signal en_tb : std_logic := '1';
+    signal count_tb : std_logic_vector(3 downto 0); 
+    signal count_state_tb : unsigned(3 downto 0) := "0000";
+begin
+    dut : entity work.bit4counter
+        port map(
+            clk   => clk_tb,
+            rst   => rst_tb,
+            en    => en_tb,
+            count => count_tb
+        );
+    
+    clk_tb <= not clk_tb after 10 ns;
+    
+    stimulus : process
+    begin
+        for i in 0 to 10000 loop
+            wait until rising_edge(clk_tb);
+            if en_tb = '1' then
+                count_state_tb <= count_state_tb + 1;
+            end if;
+
+            if rst_tb = '1' then
+                count_state_tb <= (others => '0');
+                rst_tb <= '0';
+            end if;            
+
+            wait for 1 ns;
+            if count_state_tb = 10 then
+                rst_tb <= '1';
+            end if;
+
+            if i = 1000 then
+                en_tb <= '0'; 
+            end if;
+
+            if i = 1050 then
+                en_tb <= '1';
+            end if;
+
+            assert count_tb = STD_LOGIC_VECTOR(count_state_tb) report "fail count_tb = " severity error;
+        end loop;
+        report "all tests done";
+        std.env.stop;
+        wait;
+    end process stimulus;
+end architecture sim;
+
+```
+
+The photos of counter work on the FPGA, on the first picture it can be seen that the 7 segment shows 4. And after the push button was pressed so the output is 7 and the Switches did not change, so the counter worked. The 7 segment decoder which was implemented before was also used.
+
+![](images/counter1.jpg)
+
+![](images/counter2.jpg)
+
+**Rom and ram module**
+
+Question a: the difference between type 1 and 2 is that in type 1 the signal is used for storing register data, and in the second one the variable is used for this. The difference is that when using signal, the value which it has is being read when the rising edge happens and if the new value assigned the result of it will be visible at the next edge. When using the var, it uses blocking assignment, then the new value is visible instantly.
+
+Question b: type 1 and 2 using memory bits and logic elements, while type 3 is only logic elements. Because on this fpga that we use, the memory blocks have the flip flop and after the read address input which only works on clk edge, so it has to be sync to capture it. That is how first and second type work, they take the read address on the clk edge. In the type 3 the memory blocks cannot be used because the addresses go straight to the output and it is async, then the memory is build of flip flops which outputs are available without clk.
+
+Type 1 build:
+
+![](images/screenshot_2026-11-19_14-19-34.png)
+
+Type 2 build.
+
+![](images/screenshot_2026-11-19_14-22-37.png)
+
+Type 3 build.
+
+![](images/screenshot_2026-11-19_14-25-12.png)
+
+The visualization of ROM example given in the brightspace. To check how the visualization of it works i have set values for dout in the example code.
+
+```vhdl
+
+architecture synth of rom_array is
+  type mem_array is array (7 downto 0) of STD_LOGIC_VECTOR (15 downto 0);
+    signal mem: mem_array := (
+        0 => x"AAAA",
+        1 => x"BBBB",
+        2 => x"EEEE",
+        3 => x"FFFF",
+        4 => x"CCCC",
+        5 => x"1234",
+        6 => x"7890",
+        7 => x"ABCD"
+    );
+begin
+
+```
+
+Now the visualization of this can be implemented, here is the code and screenshot from GTKWAVE. For the checking this program the loop for all possible values for adr, so the corresponding adr will show its data in the mem array.
+
+```vhdl 
+
+library ieee;
+use ieee.std_logic_1164.all;
+use ieee.numeric_std.all;
+
+entity rommodule_tb is
+end entity rommodule_tb;
+
+architecture sim of rommodule_tb is
+    signal clk_tb : STD_LOGIC := '0';
+    signal re_tb : STD_LOGIC := '1';
+    signal adr_tb : std_logic_vector(2 downto 0) := (others => '0');
+    signal dout_tb : std_logic_vector(15 downto 0) := (others => '0');
+begin
+    dut : entity work.rom_array
+        port map(
+            clk  => clk_tb,
+            re   => re_tb,
+            adr  => adr_tb,
+            dout => dout_tb
+        );
+
+    clk_tb <= not clk_tb after 10 ns; 
+    
+    stimulus : process
+        begin
+            for i in 0 to 7 loop
+                wait until rising_edge(clk_tb);
+                adr_tb <= STD_LOGIC_VECTOR(TO_UNSIGNED(i, 3));
+            end loop;
+            wait until rising_edge(clk_tb);
+            std.env.stop;
+        end process stimulus;
+end architecture sim;
+
+```
+
+![](images/screenshot_2026-11-10_20-44-04.png)
+
+Here it can be seen, that each data element in array is shown related to its adr. Also the first dout is none because before first clk rising edge no adr is set, then it is fine.
+
+
+
+In the RAM module implementation, the write enabled port appears and also the data input. Each clk rising edge it checks if re = 1 and we = 0 or opposite, if the we = 1 and re = 0 it writes to the current address data on the din.
+
+```vhdl
+
+library IEEE; 
+use IEEE.STD_LOGIC_1164.all;
+use IEEE.NUMERIC_STD.all;
+
+entity ram_array is
+  port(clk:  in  STD_LOGIC;                      -- clock
+	    re:   in  STD_LOGIC;       
+      we : in STD_LOGIC;               -- read enable
+      adr:  in  STD_LOGIC_VECTOR(3 downto 0);   -- address bus width 3 = 8 addresses
+      dout: out STD_LOGIC_VECTOR(7 downto 0);
+      din : in std_logic_vector(7 downto 0)
+    ); -- data output width 16 bits
+end;
+
+architecture synth of ram_array is
+  type mem_array is array (15 downto 0) of STD_LOGIC_VECTOR (7 downto 0);
+    signal mem: mem_array := (others => (others => '0'));
+begin
+	process(clk)
+	begin
+		if (rising_edge(clk)) then
+      if (we = '1' and re = '0') then
+        mem(TO_INTEGER(UNSIGNED(adr))) <= din;
+			elsif (re = '1' and we = '0') then
+				dout <= mem(to_integer(unsigned(adr)));
+			else
+				dout <= (others => 'Z'); -- Disable output when not reading
+			end if;
+		end if;
+	end process;
+end;
+
+```
+
+The tests for this module. First it goes through whole memory array and writes data to it, then it again loops and checks if the signal on output of ram module is the same as the calculated in the loop is. In the GTKWAVE visualization it can be seen, that under the address the data output is for the previous address, it happens because the ram samples that address has been changed only at the next rising edge and outputs the data for it on the next one.
+
+![](images/screenshot_2026-11-11_14-21-02.png)
+
+```vhdl
+
+library ieee;
+use ieee.std_logic_1164.all;
+use ieee.numeric_std.all;
+
+entity rammodule_tb is
+end entity rammodule_tb;
+
+architecture sim of rammodule_tb is
+    signal clk_tb : STD_LOGIC := '0';
+    signal re_tb : STD_LOGIC := '1';
+    signal we_tb : STD_LOGIC := '0';
+    signal adr_tb : std_logic_vector(3 downto 0) := (others => '0');
+    signal dout_tb : std_logic_vector(7 downto 0);
+    signal din_tb : std_logic_vector(7 downto 0);
+begin
+    dut : entity work.ram_array
+        port map(
+            clk  => clk_tb,
+            re   => re_tb,
+            we   => we_tb,
+            adr  => adr_tb,
+            dout => dout_tb,
+            din  => din_tb
+        );
+
+    clk_tb <= not clk_tb after 10 ns;
+    stimulus : process
+        begin
+            we_tb <= '1';
+            re_tb <= '0';
+            for i in 0 to 15 loop
+                adr_tb <= STD_LOGIC_VECTOR(TO_UNSIGNED(i, 4));
+                din_tb <= STD_LOGIC_VECTOR(TO_UNSIGNED(255 - i, 8));
+                wait until rising_edge(clk_tb);
+            end loop;
+
+            we_tb <= '0';
+            re_tb <= '1';
+
+            din_tb <= (others => 'Z');    
+
+            for i in 0 to 15 loop
+                adr_tb <= STD_LOGIC_VECTOR(TO_UNSIGNED(i, 4));
+                wait until rising_edge(clk_tb);
+                wait for 1 ns;
+                assert dout_tb = STD_LOGIC_VECTOR(TO_UNSIGNED(255 - i, 8)) report "fail" severity error;
+            end loop;
+            wait until rising_edge(clk_tb);
+            report "all tests done";
+            std.env.stop;
+    end process stimulus;
+end architecture sim;
+
+```
+
+**RISC-V register file**
+
+The implementation of RISC-V register file uses 32x32 memory array as mentioned in the task on the Brightspace. The writing depends on the clk and on the write enable signal, also the hardware x0 register is set, so the condition for writing operation is that writing address is not 0, the reading goes without dependency on the clk.
+ 
+```vhdl 
+
+library ieee;
+use ieee.std_logic_1164.all;
+use ieee.numeric_std.all;
+
+entity riscv is
+    port(
+        clk : in STD_LOGIC;
+        we : in STD_LOGIC;
+        adr_re1 : in std_logic_vector(4 downto 0);
+        adr_re2 : in std_logic_vector(4 downto 0);
+        adr_we : in std_logic_vector(4 downto 0);
+        dout1 : out std_logic_vector(31 downto 0);
+        dout2 : out std_logic_vector(31 downto 0);
+        din : in std_logic_vector(31 downto 0)
+    );
+end entity riscv;
+
+architecture RTL of riscv is
+    type mem_array is array (31 downto 0) of std_logic_vector(31 downto 0);
+    signal mem: mem_array := (others => (others => '0'));
+begin
+    process(clk)
+    begin
+        if(rising_edge(clk)) then
+            if we = '1' and adr_we /= "00000" then
+                mem(TO_INTEGER(UNSIGNED(adr_we))) <= din;
+            end if;
+        end if;
+    end process;
+
+    dout1 <= mem(TO_INTEGER(UNSIGNED(adr_re1)));
+    dout2 <= mem(TO_INTEGER(UNSIGNED(adr_re2)));
+end architecture RTL;
+
+```
+
+For the tests of this, all signals are set 0 as a default value. The x0 register is tested with writing 1 to it in the beginning, waiting for the first clk rising edge so the write is completed and then read the address of x0 register and asserting it is 0. For the writing to all registers there is a loop with waiting for the rising edge of clk because it is synchronous. For the reading, the clk stops and then loop checks in the assertion that each register has the data which was put in the first loop.
+
+The screenshots from GTKWAVE. The test of x0 can be seen in the beginning, then the values are being written to the registers.
+
+![](images/screenshot_2026-11-11_18-35-14.png)
+
+Here is the process of reading the registers:
+
+![](images/screenshot_2026-11-11_18-37-16.png)
+
+```vhdl 
+
+library ieee;
+use ieee.std_logic_1164.all;
+use ieee.numeric_std.all;
+
+entity riscv_tb is
+end entity riscv_tb;
+
+architecture sim of riscv_tb is
+    signal     clk_tb : STD_LOGIC := '0';
+    signal      we_tb : STD_LOGIC := '0';
+    signal adr_re1_tb : std_logic_vector(4 downto 0) := (others => '0');
+    signal adr_re2_tb : std_logic_vector(4 downto 0) := (others => '0');
+    signal  adr_we_tb : std_logic_vector(4 downto 0) := (others => '0');
+    signal   dout1_tb : std_logic_vector(31 downto 0) := (others => '0');
+    signal   dout2_tb : std_logic_vector(31 downto 0) := (others => '0');
+    signal     din_tb : std_logic_vector(31 downto 0) := (others => '0');
+begin
+    dut : entity work.riscv
+        port map(
+            clk     =>     clk_tb,
+            we      =>      we_tb,
+            adr_re1 => adr_re1_tb,
+            adr_re2 => adr_re2_tb,
+            adr_we  =>  adr_we_tb,
+            dout1   =>   dout1_tb,
+            dout2   =>   dout2_tb,
+            din     =>     din_tb
+        );
+
+    clk_tb <= not clk_tb after 10 ns;
+    stimulus : process
+        begin
+            we_tb <= '1';
+
+            adr_we_tb <= "00000";
+            din_tb <= STD_LOGIC_VECTOR(TO_UNSIGNED(1, 32));
+            wait until rising_edge(clk_tb);
+
+            wait for 1 ns;
+            adr_re1_tb <= "00000";
+            assert dout1_tb = STD_LOGIC_VECTOR(TO_UNSIGNED(0, 32)) report "x0 test fail" severity error;
+
+            for i in 0 to 31 loop
+                adr_re1_tb <= STD_LOGIC_VECTOR(TO_UNSIGNED(i, 5));
+                adr_re2_tb <= STD_LOGIC_VECTOR(TO_UNSIGNED(i, 5));
+                adr_we_tb <= STD_LOGIC_VECTOR(TO_UNSIGNED(i, 5));
+                din_tb <= STD_LOGIC_VECTOR(TO_UNSIGNED(i, 32));
+                wait until rising_edge(clk_tb);
+            end loop;
+
+            we_tb <= '0';
+            adr_we_tb <= (others => '0');
+            
+            din_tb <= (others => '0');
+
+            for i in 0 to 31 loop
+                adr_re1_tb <= STD_LOGIC_VECTOR(TO_UNSIGNED(i, 5));
+                adr_re2_tb <= STD_LOGIC_VECTOR(TO_UNSIGNED(i, 5));
+                wait for 1 ns;
+                assert dout1_tb = STD_LOGIC_VECTOR(TO_UNSIGNED(i, 32)) report "fail" severity error;
+                assert dout2_tb = STD_LOGIC_VECTOR(TO_UNSIGNED(i, 32)) report "fail" severity error;
+            end loop;
+            wait until rising_edge(clk_tb);
+            report "all tests done";
+            std.env.stop;
+        end process stimulus;
+end architecture sim;
+
+```
+
+# Week 3
+
+**RISC-V ALU**
+
+For the implementation of RISC-V ALU, i used vhdl functions for the actions of it, the alu_control is in the format of RISC-V. The zero flag and sll, srl, sra, slt are also implemented.
+
+```vhdl
+
+library ieee;
+use ieee.std_logic_1164.all;
+use ieee.numeric_std.all;
+
+entity alu is
+    port(
+        a : in STD_LOGIC_VECTOR(31 downto 0);
+        b : in std_logic_vector(31 downto 0);
+        alu_control : in std_logic_vector(3 downto 0);
+        z : out std_logic;
+        res : out std_logic_vector(31 downto 0)
+    );
+end entity alu;
+
+architecture RTL of alu is
+    signal r : std_logic_vector(31 downto 0) := (others => '0');
+begin
+    process(a, b, alu_control)
+    begin
+        case alu_control is
+            when "0000" => r <= STD_LOGIC_VECTOR(UNSIGNED(a) + UNSIGNED(b));
+            when "1000" => r <= STD_LOGIC_VECTOR(UNSIGNED(a) - UNSIGNED(b));
+            when "0111" => r <= a and b;
+            when "0110" => r <= a or b;
+            when "0001" => r <= STD_LOGIC_VECTOR(SHIFT_LEFT(UNSIGNED(a), TO_INTEGER(UNSIGNED(b(4 downto 0)))));
+            when "0101" => r <= STD_LOGIC_VECTOR(SHIFT_RIGHT(UNSIGNED(a), TO_INTEGER(UNSIGNED(b(4 downto 0)))));
+            when "1101" => r <= STD_LOGIC_VECTOR(SHIFT_RIGHT(SIGNED(a), TO_INTEGER(UNSIGNED(b(4 downto 0)))));
+            when "0011" => 
+                if UNSIGNED(a) < UNSIGNED(b) then
+                    r <= STD_LOGIC_VECTOR(TO_UNSIGNED(1, 32));
+                else
+                    r <= (others => '0');
+                end if;
+            when "0100" => r <= a xor b;
+            when "0010" =>
+                if SIGNED(a) < SIGNED(b) then
+                    r <= STD_LOGIC_VECTOR(TO_UNSIGNED(1, 32));
+                else
+                    r <= (others => '0');
+                end if;
+            when others => r <= (others => '0');
+        end case;
+    end process;
+
+    res <= r;
+    z <= '1' when r = STD_LOGIC_VECTOR(TO_UNSIGNED(0, 32)) else '0';
+end architecture RTL;
+
+```
+
+The more important part are the tests. For generating random values, the UNIFORM was used. The for loop goes 100`000 times over all instructions and asserts if the result from ALU entity is the actual result which is made in the testbench itself. In the end Zero flag is also checked.
+
+The screenshot from GTKWAVE:
+
+![](images/screenshot_2026-11-15_20-30-46.png)
+
+```vhdl
+
+library ieee;
+use ieee.std_logic_1164.all;
+use ieee.numeric_std.all;
+use ieee.MATH_REAL.all;
+
+entity alu_tb is
+end entity alu_tb;
+
+architecture sim of alu_tb is
+    signal a_tb : std_logic_vector(31 downto 0) := (others => '0');
+    signal b_tb : std_logic_vector(31 downto 0) := (others => '0');
+    signal alu_control_tb : std_logic_vector(3 downto 0) := (others => '0');
+    signal z_tb : STD_LOGIC := '0';
+    signal r_tb : std_logic_vector(31 downto 0) := (others => '0');
+begin
+    dut : entity work.alu
+        port map(
+            a           => a_tb,
+            b           => b_tb,
+            alu_control => alu_control_tb,
+            z           => z_tb,
+            res           => r_tb
+        );
+    
+    stimulus : process
+        variable seed1 : positive := 24587;
+        variable seed2 : positive := 58109;
+        variable r : real;        
+        variable hi, lo : integer;
+    begin
+        for i in 0 to 100000 loop
+            UNIFORM(seed1, seed2, r);
+            hi := integer(FLOOR(r * 65536.0));
+            UNIFORM(seed1, seed2, r);
+            lo := integer(FLOOR(r * 65536.0));
+            a_tb <= STD_LOGIC_VECTOR(TO_UNSIGNED(hi, 16)) & STD_LOGIC_VECTOR(TO_UNSIGNED(lo, 16));
+
+            UNIFORM(seed1, seed2, r);
+            hi := integer(FLOOR(r * 65536.0));
+            UNIFORM(seed1, seed2, r);
+            lo := integer(FLOOR(r * 65536.0));
+            b_tb <= STD_LOGIC_VECTOR(TO_UNSIGNED(hi, 16)) & STD_LOGIC_VECTOR(TO_UNSIGNED(lo, 16));
+            
+            alu_control_tb <= "0000";
+            wait for 5 ns;
+            assert r_tb = std_logic_vector(UNSIGNED(a_tb) + unsigned(b_tb)) report "fail in adding" severity error;
+
+            alu_control_tb <= "1000";
+            wait for 5 ns;
+            assert r_tb = std_logic_vector(UNSIGNED(a_tb) - unsigned(b_tb)) report "fail in sub" severity error;
+
+            alu_control_tb <= "0111";
+            wait for 5 ns;
+            assert r_tb = (a_tb and b_tb) report "fail in and" severity error;
+            
+            alu_control_tb <= "0110";
+            wait for 5 ns;
+            assert r_tb = (a_tb or b_tb) report "fail in or" severity error;
+            
+            alu_control_tb <= "0001";
+            wait for 5 ns;
+            assert r_tb = STD_LOGIC_VECTOR(SHIFT_LEFT(UNSIGNED(a_tb), TO_INTEGER(UNSIGNED(b_tb(4 downto 0))))) report "fail in sll" severity error;
+            
+            alu_control_tb <= "0101";
+            wait for 5 ns;
+            assert r_tb = STD_LOGIC_VECTOR(SHIFT_RIGHT(UNSIGNED(a_tb), TO_INTEGER(UNSIGNED(b_tb(4 downto 0))))) report "fail in srl" severity error;
+            
+            alu_control_tb <= "1101";
+            wait for 5 ns;
+            assert r_tb = STD_LOGIC_VECTOR(SHIFT_RIGHT(SIGNED(a_tb), TO_INTEGER(UNSIGNED(b_tb(4 downto 0))))) report "fail in sra" severity error;
+            
+            alu_control_tb <= "0010";
+            wait for 5 ns;
+            if(SIGNED(a_tb) < SIGNED(b_tb)) then
+                assert r_tb = STD_LOGIC_VECTOR(TO_UNSIGNED(1, 32)) report "fail in slt" severity error;
+            else 
+                assert r_tb = std_logic_vector(TO_UNSIGNED(0, 32)) report "fail in slt" severity error;
+            end if;
+
+        end loop;
+
+        a_tb <= STD_LOGIC_VECTOR(TO_UNSIGNED(67, 32));
+        b_tb <= STD_LOGIC_VECTOR(TO_UNSIGNED(67, 32));
+        alu_control_tb <= "1000";
+
+        wait for 5 ns;
+        assert z_tb = '1' report "fail in z" severity error;
+        
+        report "all tests done";
+        wait;
+    end process stimulus;
+end architecture sim;
+
+```
+
+# Week 4
+
+The implementation of R and I type instructions with the instruction and the alu control, also alu src used for the I type instructions to set flag to 1.
+
+```vhdl
+
+library ieee;
+use ieee.std_logic_1164.all;
+use ieee.numeric_std.all;
+
+entity rtype is
+    port(
+        instr : in std_logic_vector(31 downto 0);
+        rw : out std_logic;
+        alu_op : out std_logic_vector(3 downto 0);
+        alu_src : out std_logic
+    );
+end entity rtype;
+
+architecture RTL of rtype is
+
+begin
+    process(instr)
+        begin
+            rw <= '0';
+            alu_op <= "0000";
+            alu_src <= '0';
+
+            case instr(6 downto 0) is
+                when "0110011" =>
+                    case instr(31 downto 25) is
+                        when "0000000" =>
+                            case instr(14 downto 12) is
+                                when "000" => alu_op <= "0000"; rw <= '1'; alu_src <= '0'; --add
+                                when "001" => alu_op <= "0001"; rw <= '1'; alu_src <= '0'; --sll
+                                when "010" => alu_op <= "0010"; rw <= '1'; alu_src <= '0'; --slt
+                                when "011" => alu_op <= "0011"; rw <= '1'; alu_src <= '0'; --sltu
+                                when "100" => alu_op <= "0100"; rw <= '1'; alu_src <= '0'; --xor
+                                when "101" => alu_op <= "0101"; rw <= '1'; alu_src <= '0'; --srl
+                                when "110" => alu_op <= "0110"; rw <= '1'; alu_src <= '0'; --or
+                                when "111" => alu_op <= "0111"; rw <= '1'; alu_src <= '0'; --and
+                                when others => 
+                                    alu_op <= "0000";
+                                    rw <= '0';
+                                    alu_src <= '0';
+                            end case;
+                
+                        when "0100000" =>
+                            case instr(14 downto 12) is
+                                when "000" => alu_op <= "1000"; rw <= '1'; alu_src <= '0'; --sub
+                                when "101" => alu_op <= "1101"; rw <= '1'; alu_src <= '0'; --sra
+
+                                when others => 
+                                    alu_op <= "0000";
+                                    rw <= '0';
+                                    alu_src <= '0';
+                            end case;
+
+                        when others => 
+                            alu_op <= "0000"; 
+                            rw <= '0';
+                            alu_src <= '0';
+                    end case;
+                
+                when "0010011" =>
+                    case instr(14 downto 12) is
+                        when "000" => alu_op <= "0000"; rw <= '1'; alu_src <= '1'; --add
+                        when "001" => alu_op <= "0001"; rw <= '1'; alu_src <= '1'; --sll
+                        when "010" => alu_op <= "0010"; rw <= '1'; alu_src <= '1'; --slt
+                        when "011" => alu_op <= "0011"; rw <= '1'; alu_src <= '1'; --sltu
+                        when "100" => alu_op <= "0100"; rw <= '1'; alu_src <= '1'; --xori
+                        when "101" => alu_op <= "0101"; rw <= '1'; alu_src <= '1'; --srl
+                        when "110" => alu_op <= "0110"; rw <= '1'; alu_src <= '1'; --or
+                        when "111" => alu_op <= "0111"; rw <= '1'; alu_src <= '1'; --and
+                        when others => 
+                            alu_op <= "0000";
+                            rw <= '0';
+                            alu_src <= '0';
+                        end case;
+
+                when others => 
+                    alu_op <= "0000";
+                    rw <= '0';
+                    alu_src <= '0';
+            end case;
+    end process ;
+end architecture RTL;
+
+```
+
+Also since IMM in the instruction is 12 bit, it is needed to convert it to 32 bits, since it is the the format of Reg file. It just takes instruction and gives the IMM in 32 bits as an output.
+
+```vhdl 
+
+library ieee;
+use ieee.std_logic_1164.all;
+use ieee.numeric_std.all;
+
+entity extender is
+    port(
+        instr : in std_logic_vector(31 downto 0);
+        imm : out std_logic_vector(31 downto 0)
+    );
+end entity extender;
+
+architecture RTL of extender is
+begin
+    process(instr)
+    begin
+        imm <= STD_LOGIC_VECTOR(TO_SIGNED(TO_INTEGER(SIGNED(instr(31 downto 20))), 32));
+    end process ;
+    
+end architecture RTL;
+
+```
+
+The next step is to use the ALU mux for using the R and I type instructions. It takes the register value and IMM which was converted to 32 bits with the extender and the ALU SRC which was generated with the Instruction file. The output is the reg value or the IMM depending on the ALU SRC, 0 stands for the reg and 1 for the IMM.
+
+```vhdl
+
+library ieee;
+use ieee.std_logic_1164.all;
+use ieee.numeric_std.all;
+
+entity alusrcmux is
+    port(
+        r : in STD_LOGIC_VECTOR(31 downto 0);
+        i : in std_logic_vector(31 downto 0);
+        alu_src : in std_logic;
+        b : out std_logic_vector(31 downto 0)
+    );
+end entity alusrcmux;
+
+architecture RTL of alusrcmux is
+    
+begin
+    process(alu_src, i, r)
+    begin
+        if (alu_src = '0') then
+            b <= r;
+        else 
+            b <= i;
+        end if;
+    end process;   
+end architecture RTL;
+
+```
+
+Final step is to combine all this in the main entity RISCV + ALU. The inputs of it are instruction, clk, z for the zero flag, alu res and dout for the tests. All other needed ports for entities are realized by signals.
+
+1. The RISCV entity.
+
+- Uses the clk.
+- The we which is connected to the rw from the Instruction Controller entity
+- Address 1 and 2 and write address, by the signals which are set in the process using the instruction
+- Dout 1 and 2 as the value of first and second register address
+- Data input that is the result of the ALU
+
+2. The ALU entity itself
+- Always takes dout of the first reg address as the first argument, and second argument is the output from the ALU mux
+- Alu op is the output of the Instruction Controller file
+- Z for the zero flag
+- The res goes to data signal, for the riscv data input
+
+3. The rtype entity, i.e Instruction Controller
+- Takes the instruction as the input
+- Sets the rw flag if the instruction was valid and action should be made
+- The ALU opcode and the src, the opcode then goes to the alu itself, the src goes to the mux
+
+4. Mux entity 
+- Takes the data output of the second register address
+- Takes the converted IMM with extender
+- Takes alu src from the instruction controller
+- Gives final data which goes to alu entity ad the second argument
+
+5. Extender
+- Well, just for the extraction of the imm from the insstruction
+
+Finally, the main progress which takes the addresses from the instruction.
+
+```vhdl
+
+library ieee;
+use ieee.std_logic_1164.all;
+use ieee.numeric_std.all;
+
+entity riscvalu is
+    port(
+        clk : in STD_LOGIC;
+        instr : in std_logic_vector(31 downto 0);
+        z : out std_logic;
+        alu_res : out std_logic_vector(31 downto 0);
+        dout : out std_logic_vector(31 downto 0)
+    );
+end entity riscvalu;
+
+architecture RTL of riscvalu is
+    signal data : std_logic_vector(31 downto 0) := (others => '0');
+    signal dout1 : std_logic_vector(31 downto 0) := (others => '0');
+    signal dout2 : std_logic_vector(31 downto 0) := (others => '0');
+    signal rw : std_logic := '0';
+    signal alu_op : std_logic_vector(3 downto 0) := (others => '0');
+    signal alu_src : std_logic := '0';
+    signal adr_we : std_logic_vector(4 downto 0) := (others => '0');
+    signal adr_re1 : std_logic_vector(4 downto 0) := (others => '0');
+    signal adr_re2 : std_logic_vector(4 downto 0) := (others => '0');
+    signal imm : std_logic_vector(31 downto 0) := (others => '0');
+    signal final_data : std_logic_vector(31 downto 0) := (others => '0');
+begin
+    Riscv : entity work.riscv
+        port map(
+            clk     => clk,
+            we      => rw,
+            adr_re1 => adr_re1,
+            adr_re2 => adr_re2,
+            adr_we  => adr_we,
+            dout1   => dout1,
+            dout2   => dout2,
+            din     => data
+        );
+    
+    Alu : entity work.alu
+        port map(
+            a           => dout1,
+            b           => final_data,
+            alu_control => alu_op,
+            z           => z,
+            res           => data
+        );
+
+    Rtype : entity work.rtype
+        port map(
+            instr  => instr,
+            rw     => rw,
+            alu_op => alu_op,
+            alu_src => alu_src
+        );
+
+    Mux : entity work.alusrcmux
+        port map(
+            r       => dout2,
+            i       => imm,
+            alu_src => alu_src,
+            b       => final_data
+        );
+
+    Extender : entity work.extender
+        port map(
+            instr => instr,
+            imm   => imm
+        );
+
+    process(all)
+    begin
+        adr_we <= instr(11 downto 7);
+        adr_re1 <= instr(19 downto 15);
+        adr_re2 <= instr(24 downto 20);
+    end process;
+
+    alu_res <= data;
+    dout <= dout1;
+    
+end architecture RTL;
+
+```
+
+The testbench for the final program for every instruction. It checks the result of the ALU and also the reading of the first reg address.
+
+```vhdl
+
+library ieee;
+use ieee.std_logic_1164.all;
+use ieee.numeric_std.all;
+
+entity riscvalu_tb is
+end entity riscvalu_tb;
+
+architecture sim of riscvalu_tb is
+    signal clk : STD_LOGIC := '0'; 
+    signal instr : std_logic_vector(31 downto 0) := (others => '0');
+    signal z : std_logic := '0';
+    signal rs1_val : std_logic_vector(31 downto 0);
+    signal alu_res : std_logic_vector(31 downto 0);
+begin
+    dut : entity work.riscvalu
+        port map(
+            clk   => clk,
+            instr => instr,
+            z     => z,
+            dout => rs1_val,
+            alu_res => alu_res
+        );
+
+    clk <= not clk after 10 ns;
+    stimulus : process
+    begin
+        -- addi x6, x0, 5     x6 = 5
+        instr <= x"00500313";
+        wait for 5 ns;
+        assert alu_res = x"00000005" report "addi x6, x0, 5: alu_res fail" severity error;
+        wait for 15 ns;
+ 
+        -- addi x7, x6, -2    x7 = 5 + (-2) = 3; rs1_val = 5 proves x6 was written
+        instr <= x"FFE30393";
+        wait for 5 ns;
+        assert alu_res = x"00000003" report "addi x7, x6, -2: alu_res fail" severity error;
+        assert rs1_val = x"00000005" report "addi x7, x6, -2: rs1_val fail" severity error;
+        wait for 15 ns;
+ 
+        -- addi x8, x0, -8    x8 = -8
+        instr <= x"FF800413";
+        wait for 5 ns;
+        assert alu_res = x"FFFFFFF8" report "addi x8, x0, -8: alu_res fail" severity error;
+        wait for 15 ns;
+ 
+        -- add  x10, x6, x7   5 + 3
+        instr <= x"00730533";
+        wait for 5 ns;
+        assert alu_res = x"00000008" report "add x10, x6, x7: alu_res fail" severity error;
+        wait for 15 ns;
+ 
+        -- sub  x11, x6, x7   5 - 3
+        instr <= x"407305B3";
+        wait for 5 ns;
+        assert alu_res = x"00000002" report "sub x11, x6, x7: alu_res fail" severity error;
+        wait for 15 ns;
+ 
+        -- sll  x12, x6, x7   5 << 3 = 40
+        instr <= x"00731633";
+        wait for 5 ns;
+        assert alu_res = x"00000028" report "sll x12, x6, x7: alu_res fail" severity error;
+        wait for 15 ns;
+ 
+        -- slt  x13, x6, x7   5 < 3 ? no
+        instr <= x"007326B3";
+        wait for 5 ns;
+        assert alu_res = x"00000000" report "slt x13, x6, x7: alu_res fail" severity error;
+        wait for 15 ns;
+ 
+        -- slt  x14, x8, x7   -8 < 3 ? yes (signed)
+        instr <= x"00742733";
+        wait for 5 ns;
+        assert alu_res = x"00000001" report "slt x14, x8, x7: alu_res fail" severity error;
+        wait for 15 ns;
+ 
+        -- sltu x15, x8, x7   0xFFFFFFF8 < 3 ? no (unsigned)
+        instr <= x"007437B3";
+        wait for 5 ns;
+        assert alu_res = x"00000000" report "sltu x15, x8, x7: alu_res fail" severity error;
+        wait for 15 ns;
+ 
+        -- xor  x16, x6, x7   0101 ^ 0011 = 0110
+        instr <= x"00734833";
+        wait for 5 ns;
+        assert alu_res = x"00000006" report "xor x16, x6, x7: alu_res fail" severity error;
+        wait for 15 ns;
+ 
+        -- srl  x17, x8, x7   -8 >> 3, fills with 0
+        instr <= x"007458B3";
+        wait for 5 ns;
+        assert alu_res = x"1FFFFFFF" report "srl x17, x8, x7: alu_res fail" severity error;
+        wait for 15 ns;
+ 
+        -- sra  x18, x8, x7   -8 >> 3 = -1, fills with sign bit
+        instr <= x"40745933";
+        wait for 5 ns;
+        assert alu_res = x"FFFFFFFF" report "sra x18, x8, x7: alu_res fail" severity error;
+        wait for 15 ns;
+ 
+        -- or   x19, x6, x7   0101 | 0011 = 0111
+        instr <= x"007369B3";
+        wait for 5 ns;
+        assert alu_res = x"00000007" report "or x19, x6, x7: alu_res fail" severity error;
+        wait for 15 ns;
+ 
+        -- and  x20, x6, x7   0101 & 0011 = 0001
+        instr <= x"00737A33";
+        wait for 5 ns;
+        assert alu_res = x"00000001" report "and x20, x6, x7: alu_res fail" severity error;
+        wait for 15 ns;
+ 
+        -- addi x21, x6, -3   5 + (-3)
+        instr <= x"FFD30A93";
+        wait for 5 ns;
+        assert alu_res = x"00000002" report "addi x21, x6, -3: alu_res fail" severity error;
+        wait for 15 ns;
+ 
+        -- sub  x22, x6, x6   5 - 5 = 0, z must be '1'
+        instr <= x"40630B33";
+        wait for 5 ns;
+        assert alu_res = x"00000000" report "sub x22, x6, x6: alu_res fail" severity error;
+        assert z = '1' report "sub x22, x6, x6: z fail" severity error;
+        wait for 15 ns;
+ 
+        -- addi x0, x0, 7     ALU computes 7, but x0 must NOT be written
+        instr <= x"00700013";
+        wait for 5 ns;
+        assert alu_res = x"00000007" report "addi x0, x0, 7: alu_res fail" severity error;
+        wait for 15 ns;
+ 
+        -- add  x0, x7, x0    x7 should hold 3
+        instr <= x"00038033";
+        wait for 5 ns;
+        assert rs1_val = x"00000003" report "add x0, x7, x0: rs1_val fail" severity error;
+        wait for 15 ns;
+ 
+        -- add  x0, x8, x0    x8 should hold -8
+        instr <= x"00040033";
+        wait for 5 ns;
+        assert rs1_val = x"FFFFFFF8" report "add x0, x8, x0: rs1_val fail" severity error;
+        wait for 15 ns;
+ 
+        -- add  x0, x10, x0   x10 should hold 8
+        instr <= x"00050033";
+        wait for 5 ns;
+        assert rs1_val = x"00000008" report "add x0, x10, x0: rs1_val fail" severity error;
+        wait for 15 ns;
+ 
+        -- add  x0, x11, x0   x11 should hold 2
+        instr <= x"00058033";
+        wait for 5 ns;
+        assert rs1_val = x"00000002" report "add x0, x11, x0: rs1_val fail" severity error;
+        wait for 15 ns;
+ 
+        -- add  x0, x12, x0   x12 should hold 40
+        instr <= x"00060033";
+        wait for 5 ns;
+        assert rs1_val = x"00000028" report "add x0, x12, x0: rs1_val fail" severity error;
+        wait for 15 ns;
+ 
+        -- add  x0, x13, x0   x13 should hold 0
+        instr <= x"00068033";
+        wait for 5 ns;
+        assert rs1_val = x"00000000" report "add x0, x13, x0: rs1_val fail" severity error;
+        wait for 15 ns;
+ 
+        -- add  x0, x14, x0   x14 should hold 1
+        instr <= x"00070033";
+        wait for 5 ns;
+        assert rs1_val = x"00000001" report "add x0, x14, x0: rs1_val fail" severity error;
+        wait for 15 ns;
+ 
+        -- add  x0, x15, x0   x15 should hold 0
+        instr <= x"00078033";
+        wait for 5 ns;
+        assert rs1_val = x"00000000" report "add x0, x15, x0: rs1_val fail" severity error;
+        wait for 15 ns;
+ 
+        -- add  x0, x16, x0   x16 should hold 6
+        instr <= x"00080033";
+        wait for 5 ns;
+        assert rs1_val = x"00000006" report "add x0, x16, x0: rs1_val fail" severity error;
+        wait for 15 ns;
+ 
+        -- add  x0, x17, x0   x17 should hold 536870911
+        instr <= x"00088033";
+        wait for 5 ns;
+        assert rs1_val = x"1FFFFFFF" report "add x0, x17, x0: rs1_val fail" severity error;
+        wait for 15 ns;
+ 
+        -- add  x0, x18, x0   x18 should hold -1
+        instr <= x"00090033";
+        wait for 5 ns;
+        assert rs1_val = x"FFFFFFFF" report "add x0, x18, x0: rs1_val fail" severity error;
+        wait for 15 ns;
+ 
+        -- add  x0, x19, x0   x19 should hold 7
+        instr <= x"00098033";
+        wait for 5 ns;
+        assert rs1_val = x"00000007" report "add x0, x19, x0: rs1_val fail" severity error;
+        wait for 15 ns;
+ 
+        -- add  x0, x20, x0   x20 should hold 1
+        instr <= x"000A0033";
+        wait for 5 ns;
+        assert rs1_val = x"00000001" report "add x0, x20, x0: rs1_val fail" severity error;
+        wait for 15 ns;
+ 
+        -- add  x0, x21, x0   x21 should hold 2
+        instr <= x"000A8033";
+        wait for 5 ns;
+        assert rs1_val = x"00000002" report "add x0, x21, x0: rs1_val fail" severity error;
+        wait for 15 ns;
+ 
+        -- add  x0, x22, x0   x22 should hold 0
+        instr <= x"000B0033";
+        wait for 5 ns;
+        assert rs1_val = x"00000000" report "add x0, x22, x0: rs1_val fail" severity error;
+        wait for 15 ns;
+ 
+        -- add  x0, x0, x0    x0 must still be 0
+        instr <= x"00000033";
+        wait for 5 ns;
+        assert rs1_val = x"00000000" report "add x0, x0, x0: rs1_val fail" severity error;
+        wait for 15 ns;
+ 
+        report "all tests done";
+        std.env.stop;
+    end process stimulus;
+end architecture sim;
+
+```
+
+The screenshot for the tests from GTKWAVE.
+
+![](images/screenshot_2026-11-17_19-17-39.png)

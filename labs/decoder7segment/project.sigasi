@@ -1,0 +1,10 @@
+{
+    "name": "decoder7segment",
+    "targets": {
+        "rtl": {
+            "libraryMapping": {
+                "": "work"
+            }
+        }
+    }
+}

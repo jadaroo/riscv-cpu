@@ -1,0 +1,10 @@
+{
+    "name": "alu",
+    "targets": {
+        "rtl": {
+            "libraryMapping": {
+                "": "work"
+            }
+        }
+    }
+}

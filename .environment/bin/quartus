@@ -1,0 +1,37 @@
+#!/usr/bin/env bash
+# Quartus в песочнице без сети. Свой xwayland-satellite живёт ровно столько, сколько Quartus.
+# Аргументы передаются как есть: `quartus project.qpf`.
+# Консольные утилиты: `quartus --tool quartus_pgm -l` и т.п.
+set -euo pipefail
+source "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/_sandbox.sh"
+
+QUARTUS_ROOT="$ENV_DIR/opt/quartus/quartus"
+tool="$QUARTUS_ROOT/bin/quartus"
+needs_x=1
+if [[ "${1:-}" == "--tool" ]]; then
+    tool="$QUARTUS_ROOT/bin/$2"
+    shift 2
+    needs_x=0
+fi
+
+sat_pid=""
+cleanup() { [[ -n "$sat_pid" ]] && kill "$sat_pid" 2>/dev/null || true; }
+trap cleanup EXIT INT TERM
+
+x_args=()
+if (( needs_x )); then
+    n=42
+    while [[ -e "/tmp/.X11-unix/X$n" || -e "/tmp/.X$n-lock" ]]; do ((n++)); done
+    xwayland-satellite ":$n" >/dev/null 2>&1 &
+    sat_pid=$!
+    for _ in $(seq 50); do [[ -S "/tmp/.X11-unix/X$n" ]] && break; sleep 0.1; done
+    [[ -S "/tmp/.X11-unix/X$n" ]] || { echo "xwayland-satellite не поднялся" >&2; exit 1; }
+    x_args=(--ro-bind "/tmp/.X11-unix/X$n" "/tmp/.X11-unix/X$n" --setenv DISPLAY ":$n")
+fi
+
+bwrap "${sandbox_args[@]}" \
+    --unshare-all \
+    "${x_args[@]}" \
+    --setenv QUARTUS_ROOTDIR "$QUARTUS_ROOT" \
+    --setenv QT_QPA_PLATFORM xcb \
+    "$tool" "$@"

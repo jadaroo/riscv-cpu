@@ -1,0 +1,10 @@
+{
+    "name": "mux4to1",
+    "targets": {
+        "rtl": {
+            "libraryMapping": {
+                "": "work"
+            }
+        }
+    }
+}

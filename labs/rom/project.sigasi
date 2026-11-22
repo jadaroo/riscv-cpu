@@ -1,0 +1,10 @@
+{
+    "name": "rom",
+    "targets": {
+        "rtl": {
+            "libraryMapping": {
+                "": "work"
+            }
+        }
+    }
+}

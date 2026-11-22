@@ -1,0 +1,10 @@
+{
+    "name": "bit4counter",
+    "targets": {
+        "rtl": {
+            "libraryMapping": {
+                "": "work"
+            }
+        }
+    }
+}

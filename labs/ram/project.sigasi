@@ -1,0 +1,10 @@
+{
+    "name": "ram",
+    "targets": {
+        "rtl": {
+            "libraryMapping": {
+                "": "work"
+            }
+        }
+    }
+}

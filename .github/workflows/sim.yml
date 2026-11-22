@@ -1,0 +1,17 @@
+name: Simulate
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  ghdl:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ghdl/setup-ghdl@v1
+        with:
+          backend: mcode
+      - name: Run all testbenches
+        run: scripts/sim.sh

@@ -1,0 +1,40 @@
+# ---- Quartus build output (regenerated on compile) ----
+db/
+incremental_db/
+output_files/
+simulation/
+greybox_tmp/
+*.qws
+*.rpt
+*.summary
+*.smsg
+*.done
+*.jdi
+*.sld
+*.pin
+*.sof
+*.pof
+*.cdf
+*.qarlog
+*.qdf
+
+# ---- Simulation output ----
+build/
+*.ghw
+*.vcd
+*.fst
+*.cf
+work-obj*.cf
+
+# ---- Editor / tool caches ----
+*.bak
+.sigasi/
+.vscode/
+*~
+.*.swp
+
+# ---- Local sandboxed toolchain (~8 GB: Quartus, VSCodium, fake $HOME) ----
+# Only the launcher scripts and udev rule are versioned.
+/.environment/*
+!/.environment/bin/
+!/.environment/udev/
