@@ -1963,12 +1963,12 @@ Then the testbench can be tested with ghdl. The waveform should be used to verif
 
 So, the waveform shows that everything is correct.
 
-add x4, x1, x2 the first 0x00001A6D is the 20th value 6765
-add x1, x2, x0 stores 19th in the x1
-add x2, x4, x0 stores 20th value in the x2
-addi x5, x5, 1 increments the counter, it becomes 20 and the 0x00000014
-beq x5, x3, loop_end checks if equal, gives true then goes to loop end
-beq x0, x0, loop_start
+- add x4, x1, x2 the first 0x00001A6D is the 20th value 6765
+- add x1, x2, x0 stores 19th in the x1
+- add x2, x4, x0 stores 20th value in the x2
+- addi x5, x5, 1 increments the counter, it becomes 20 and the 0x00000014
+- beq x5, x3, loop_end checks if equal, gives true then goes to loop end
+- beq x0, x0, loop_start
 
 The RTL viewer from quartus.
 
