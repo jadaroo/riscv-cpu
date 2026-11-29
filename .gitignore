@@ -25,6 +25,12 @@ build/
 *.fst
 *.cf
 work-obj*.cf
+sim_build/
+
+# ---- RISC-V assembler output (prog.hex is kept: instr_memory loads it) ----
+*.o
+*.bin
+disasm.txt
 
 # ---- Editor / tool caches ----
 *.bak

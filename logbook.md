@@ -778,6 +778,21 @@ end architecture sim;
 
 For the implementation of RISC-V ALU, i used vhdl functions for the actions of it, the alu_control is in the format of RISC-V. The zero flag and sll, srl, sra, slt are also implemented.
 
+
+| ALUControl | Operation | funct3 | funct7[5] |
+|------------|-----------|--------|-----------|
+| `0000`     | ADD       | `000`  | 0         |
+| `1000`     | SUB       | `000`  | 1         |
+| `0001`     | SLL       | `001`  | 0         |
+| `0010`     | SLT       | `010`  | 0         |
+| `0011`     | SLTU      | `011`  | 0         |
+| `0100`     | XOR       | `100`  | 0         |
+| `0101`     | SRL       | `101`  | 0         |
+| `1101`     | SRA       | `101`  | 1         |
+| `0110`     | OR        | `110`  | 0         |
+| `0111`     | AND       | `111`  | 0         |
+
+
 ```vhdl
 
 library ieee;
@@ -1109,7 +1124,7 @@ Final step is to combine all this in the main entity RISCV + ALU. The inputs of 
 - Gives final data which goes to alu entity ad the second argument
 
 5. Extender
-- Well, just for the extraction of the imm from the insstruction
+- Well, just for the extraction of the imm from the instruction
 
 Finally, the main progress which takes the addresses from the instruction.
 
@@ -1439,3 +1454,522 @@ end architecture sim;
 The screenshot for the tests from GTKWAVE.
 
 ![](images/screenshot_2026-11-17_19-17-39.png)
+
+# Week 5
+
+In this week the PC was implemented together with instruction memory block and the beq instruction
+
+First, let's look at the instruction memory block. It is an memory block which stores 64 32 bit instructions. The array is being initialized with the impure function init_rom, it is impure because it works with variables and things outside of its scope. Its work is to basically read the file with instructions and put it into mem array which will be returned in the end, the program file is the file where each line is one instruction. Also, the adr input is divided by 4, in the end, because the inputs from the pc count each instruction as 4 bytes. Dividing is shifting the value right by 2.
+
+For now, the file is prog.hex in the same directory as the project.
+
+```vhdl
+
+library IEEE; 
+use IEEE.STD_LOGIC_1164.all;
+use IEEE.NUMERIC_STD.all;
+use ieee.std_logic_textio.all;
+use std.textio.all;
+
+entity instr_memory is
+  port( 
+       adr:  in  STD_LOGIC_VECTOR(31 downto 0);
+       instr_out: out STD_LOGIC_VECTOR(31 downto 0));
+end;
+
+architecture synth of instr_memory is
+  type mem_array is array (63 downto 0) of STD_LOGIC_VECTOR (31 downto 0);
+
+  impure function init_rom(file_name : string) return mem_array is
+    file f : text open READ_MODE is file_name;
+    variable l : line;
+    variable i : integer := 0;
+    variable mem : mem_array := (others => (others => '0'));
+
+    begin
+      for j in mem'range loop
+        if(not endfile(f)) then
+          readline(f, l);
+          hread(l, mem(i));
+          i := i + 1;
+        end if;
+      end loop;
+      return mem;
+    end function;
+
+    signal mem : mem_array := init_rom("prog.hex");
+begin
+	instr_out <= mem(TO_INTEGER(SHIFT_RIGHT(UNSIGNED(adr), 2)(5 downto 0)));
+end;
+
+```
+
+The next step is program counter itself, its job is to change pc out on the clk, it is connected with PcPlus4 the block which just adds 4 to the pc input, which then goes to the pc next in the pc counter. However for the beq instructions, the next pc and pc target entities also needed, to count the the next pc index from the imm. Also, the controlUnit block updated, the case for the beq instruction was added, also new output for the immSrc appeared, it is needed for the imm extender, since the bits of imm are in different position in the beq instruction, the alu control is just the substuction and if zero flag is set then the condition is true for the branching. And also, the project naming changed, for better architecture.
+
+Here is updated controlUnit block.
+
+```vhdl
+
+library ieee;
+use ieee.std_logic_1164.all;
+use ieee.numeric_std.all;
+
+entity controlUnit is
+    port(
+        instr : in std_logic_vector(31 downto 0);
+        rw : out std_logic;
+        alu_op : out std_logic_vector(3 downto 0);
+        alu_src : out std_logic;
+        immSrc : out STD_LOGIC_VECTOR(1 downto 0)
+    );
+end entity controlUnit;
+
+architecture RTL of controlUnit is
+
+begin
+    process(instr)
+        begin
+            rw <= '0';
+            alu_op <= "0000";
+            alu_src <= '0';
+
+            case instr(6 downto 0) is
+                when "0110011" =>
+                    case instr(31 downto 25) is
+                        when "0000000" =>
+                            case instr(14 downto 12) is
+                                when "000" => alu_op <= "0000"; rw <= '1'; alu_src <= '0'; immSrc <= "00"; --add
+                                when "001" => alu_op <= "0001"; rw <= '1'; alu_src <= '0'; immSrc <= "00";--sll
+                                when "010" => alu_op <= "0010"; rw <= '1'; alu_src <= '0'; immSrc <= "00";--slt
+                                when "011" => alu_op <= "0011"; rw <= '1'; alu_src <= '0'; immSrc <= "00";--sltu
+                                when "100" => alu_op <= "0100"; rw <= '1'; alu_src <= '0'; immSrc <= "00";--xor
+                                when "101" => alu_op <= "0101"; rw <= '1'; alu_src <= '0'; immSrc <= "00";--srl
+                                when "110" => alu_op <= "0110"; rw <= '1'; alu_src <= '0'; immSrc <= "00";--or
+                                when "111" => alu_op <= "0111"; rw <= '1'; alu_src <= '0'; immSrc <= "00";--and
+                                when others => 
+                                    alu_op <= "0000";
+                                    rw <= '0';
+                                    alu_src <= '0';
+                                    immSrc <= "00";
+                            end case;
+                
+                        when "0100000" =>
+                            case instr(14 downto 12) is
+                                when "000" => alu_op <= "1000"; rw <= '1'; alu_src <= '0'; immSrc <= "00"; --sub
+                                when "101" => alu_op <= "1101"; rw <= '1'; alu_src <= '0'; immSrc <= "00"; --sra
+
+                                when others => 
+                                    alu_op <= "0000";
+                                    rw <= '0';
+                                    alu_src <= '0';
+                                    immSrc <= "00";
+                            end case;
+
+                        when others => 
+                            alu_op <= "0000"; 
+                            rw <= '0';
+                            alu_src <= '0';
+                            immSrc <= "00";
+                    end case;
+                
+                when "0010011" =>
+                    case instr(14 downto 12) is
+                        when "000" => alu_op <= "0000"; rw <= '1'; alu_src <= '1'; immSrc <= "00"; --add
+                        when "001" => alu_op <= "0001"; rw <= '1'; alu_src <= '1'; immSrc <= "00"; --sll
+                        when "010" => alu_op <= "0010"; rw <= '1'; alu_src <= '1'; immSrc <= "00"; --slt
+                        when "011" => alu_op <= "0011"; rw <= '1'; alu_src <= '1'; immSrc <= "00"; --sltu
+                        when "100" => alu_op <= "0100"; rw <= '1'; alu_src <= '1'; immSrc <= "00"; --xori
+                        when "101" => alu_op <= "0101"; rw <= '1'; alu_src <= '1'; immSrc <= "00"; --srl
+                        when "110" => alu_op <= "0110"; rw <= '1'; alu_src <= '1'; immSrc <= "00"; --or
+                        when "111" => alu_op <= "0111"; rw <= '1'; alu_src <= '1'; immSrc <= "00"; --and
+                        when others => 
+                            alu_op <= "0000";
+                            rw <= '0';
+                            alu_src <= '0';
+                            immSrc <= "00";
+                        end case;
+
+                when "1100011" =>
+                    case instr(14 downto 12) is
+                        when "000" => 
+                            alu_op <= "1000"; 
+                            rw <= '0';
+                            alu_src <= '0';
+                            immSrc <= "10";
+                        when others =>
+                            alu_op <= "0000";
+                            rw <= '0';
+                            alu_src <= '0';
+                            immSrc <= "00";
+                        end case;
+
+                when others => 
+                    alu_op <= "0000";
+                    rw <= '0';
+                    alu_src <= '0';
+                    immSrc <= "00";
+            end case;
+    end process ;
+end architecture RTL;
+
+```
+
+The updated imm extender to cover the format of beq instruction:
+
+```vhdl
+
+library ieee;
+use ieee.std_logic_1164.all;
+use ieee.numeric_std.all;
+
+entity extender is
+    port(
+        instr : in std_logic_vector(31 downto 0);
+        imm : out std_logic_vector(31 downto 0);
+        immSrc : in std_logic_vector(1 downto 0)
+    );
+end entity extender;
+
+architecture RTL of extender is
+begin
+    process(instr, immSrc)
+    begin
+        case immSrc is
+            when "00" => 
+                imm <= STD_LOGIC_VECTOR(TO_SIGNED(TO_INTEGER(SIGNED(instr(31 downto 20))), 32));
+            when "10" =>
+                imm <= STD_LOGIC_VECTOR(TO_SIGNED(TO_INTEGER(SIGNED(instr(31) & instr(7) & instr(30 downto 25) & instr(11 downto 8) & '0')), 32));
+            when others => 
+                imm <= (others => '0');
+        end case;
+    end process ;
+    
+end architecture RTL;
+
+```
+
+The next step is the program counter itself. It contains main pc entity, pcnext, pcplus4, pctarget.
+
+First let's look at the pctarget entity. It is used for calculating next pc, after the imm + pc. Then just sets it to the output.
+
+```vhdl
+
+library ieee;
+use ieee.std_logic_1164.all;
+use ieee.numeric_std.all;
+
+entity pctarget is
+    port(
+        pc : in std_logic_vector(31 downto 0);
+        immExt : in std_logic_vector(31 downto 0);
+        pcTarget : out std_logic_vector(31 downto 0)
+    );
+end entity pctarget;
+
+architecture RTL of pctarget is
+begin
+    pcTarget <= STD_LOGIC_VECTOR(UNSIGNED(pc) + UNSIGNED(immExt));
+end architecture RTL;
+
+```
+
+Next entity is psplus4, which just adds 4 to the pc, to get next instruction index.
+
+```vhdl
+
+library ieee;
+use ieee.std_logic_1164.all;
+use ieee.numeric_std.all;
+
+entity pcplus4 is
+    port(
+        pc : in std_logic_vector(31 downto 0);
+        pcp4 : out std_logic_vector(31 downto 0) 
+    );
+end entity pcplus4;
+
+architecture RTL of pcplus4 is
+begin
+    pcp4 <= STD_LOGIC_VECTOR(UNSIGNED(pc) + 4);
+end architecture RTL;
+
+```
+
+And finally all these outputs go to the pc next mux. The pcSrc decides what goes to final pc next. The pcSrc is being set in the main Control Block, it will be shown later. If pcSrc is 0 then the pc next from pcplus4 goes to final pc next, else the pc from pc target goes.
+
+```vhdl
+
+library ieee;
+use ieee.std_logic_1164.all;
+use ieee.numeric_std.all;
+
+entity pcnext is
+    port(
+        pcTarget : in std_logic_vector(31 downto 0);
+        pcplus4 : in std_logic_vector(31 downto 0);
+        pcSrc : in std_logic;
+        pcNext : out std_logic_vector(31 downto 0)
+    );
+end entity pcnext;
+
+architecture RTL of pcnext is
+begin
+    pcNext <= pcplus4 when pcSrc = '0' else pcTarget;
+end architecture RTL;
+
+```
+
+And finally, the main pc, which just puts new index on the clk and the resets if needed.
+
+```vhdl
+
+library ieee;
+use ieee.std_logic_1164.all;
+use ieee.numeric_std.all;
+
+entity pc is
+    port(
+        clk : in std_logic;
+        pc_next : in std_logic_vector(31 downto 0);
+        pc_out : out std_logic_vector(31 downto 0);
+        rst : in std_logic
+    );
+end entity pc;
+
+architecture RTL of pc is
+begin
+    process(clk)
+    begin        
+        if(rising_edge(clk)) then
+            if(rst = '1') then
+                pc_out <= (others => '0');
+            else
+                pc_out <= pc_next;
+            end if;
+        end if;
+    end process;
+end architecture RTL;
+
+```
+
+The main entity control block consists clk, reset as inputs to run whole architecture, the res is the result of alu to see in the waveform if the result is correct. It contains al the entities that was explained before, the pcSrc state is decided in it, it checks if the immSrc is correct for the beq and if the zero flag is set, which means that pc next should be the one from pc target.
+
+```vhdl
+
+library ieee;
+use ieee.std_logic_1164.all;
+use ieee.numeric_std.all;
+
+entity controlBlock is
+    port(
+        clk : in STD_LOGIC;
+        rst : in STD_LOGIC;
+        res : out std_logic_vector(31 downto 0)
+    );
+end entity controlBlock;
+
+architecture RTL of controlBlock is
+    signal alu_res : std_logic_vector(31 downto 0) := (others => '0');
+    signal dout1 : std_logic_vector(31 downto 0) := (others => '0');
+    signal dout2 : std_logic_vector(31 downto 0) := (others => '0');
+    signal rw : std_logic := '0';
+    signal alu_op : std_logic_vector(3 downto 0) := (others => '0');
+    signal alu_src : std_logic := '0';
+    signal adr_we : std_logic_vector(4 downto 0) := (others => '0');
+    signal adr_re1 : std_logic_vector(4 downto 0) := (others => '0');
+    signal adr_re2 : std_logic_vector(4 downto 0) := (others => '0');
+    signal imm : std_logic_vector(31 downto 0) := (others => '0');
+    signal final_alu_b : std_logic_vector(31 downto 0) := (others => '0');
+    signal immSrc : std_logic_vector(1 downto 0);
+    signal zero : STD_LOGIC;
+    signal pcSrc : STD_LOGIC;
+    signal pc : std_logic_vector(31 downto 0);
+    signal pcp4 : std_logic_vector(31 downto 0);
+    signal pc_next : std_logic_vector(31 downto 0);
+    signal pc_out : std_logic_vector(31 downto 0);
+    signal pcTarget : std_logic_vector(31 downto 0);
+    signal instr : std_logic_vector(31 downto 0);
+begin
+    controlUnit_inst : entity work.controlUnit
+        port map(
+            instr   => instr,
+            rw      => rw,
+            alu_op  => alu_op,
+            alu_src => alu_src,
+            immSrc  => immSrc
+        );
+
+    riscv_inst : entity work.riscv
+        port map(
+            clk     => clk,
+            we      => rw,
+            adr_re1 => adr_re1,
+            adr_re2 => adr_re2,
+            adr_we  => adr_we,
+            dout1   => dout1,
+            dout2   => dout2,
+            din     => alu_res
+        );
+    
+    
+    Alu : entity work.alu
+        port map(
+            a           => dout1,
+            b           => final_alu_b,
+            alu_control => alu_op,
+            z           => zero,
+            res         => alu_res
+        );
+
+    Mux : entity work.alusrcmux
+        port map(
+            r       => dout2,
+            i       => imm,
+            alu_src => alu_src,
+            b       => final_alu_b
+        );
+
+    Extender : entity work.extender
+        port map(
+            instr => instr,
+            imm   => imm,
+            immSrc => immSrc
+        );
+
+    pcplus4_inst : entity work.pcplus4
+        port map(
+            pc   => pc,
+            pcp4 => pcp4
+        );
+    
+    pc_inst : entity work.pc
+        port map(
+            clk     => clk,
+            pc_next => pc_next,
+            pc_out  => pc,
+            rst     => rst
+        );
+    
+    pcnext_inst : entity work.pcnext
+        port map(
+            pcTarget => pcTarget,
+            pcplus4  => pcp4,
+            pcSrc    => pcSrc,
+            pcNext   => pc_next
+        );
+    
+    pctarget_inst : entity work.pctarget
+        port map(
+            pc       => pc,
+            immExt   => imm,
+            pcTarget => pcTarget
+        );
+
+    instr_memory_inst : entity work.instr_memory
+        port map(
+            adr       => pc,
+            instr_out => instr
+        );
+
+    adr_we <= instr(11 downto 7);
+    adr_re1 <= instr(19 downto 15);
+    adr_re2 <= instr(24 downto 20);
+    res <= alu_res;
+    pcSrc <= '1' when immSrc = "10" and zero = '1' else '0';
+end architecture RTL;
+
+```
+
+The entity for the test benches, which just sets the clk for the controlBlock, together with reset which is needed in the beginning of every program to clear the pc counter, and the res to check alu results on the waveform. It stops when counter reaches 10000.
+
+```vhdl
+
+library ieee;
+use ieee.std_logic_1164.all;
+
+entity tb is
+end entity;
+
+architecture sim of tb is
+    signal clk : std_logic := '0';
+    signal rst : std_logic := '1';
+    signal res : std_logic_vector(31 downto 0); 
+begin
+    dut : entity work.controlBlock port map(
+        clk => clk, 
+        rst => rst,
+        res => res
+    );
+
+    clk <= not clk after 5 ns; 
+    rst <= '0' after 20 ns;
+    sim : process is
+        variable count : integer := 0;
+    begin
+        wait until rising_edge(clk);
+        if rst = '0' then
+            count := count + 1;
+        end if;
+
+        if count = 10000 then
+            std.env.stop;
+        end if;
+    end process sim;       
+end architecture;
+
+```
+
+Finally, to test that all this architecture is correct, the assembly program was written, the Fibonacci as the example.
+
+The starting values are stored in x1 and x2, they are 0 and 1 at the start. The register for calculating their sum is x4. The register to store maximum count to check loop condition is x3, the counter is x5. The counter should go till 20 to get 20th value as asked in the brightspace. Loop is just adding x1 and x2 and store in the x4, then the x1 should store x2 and x2 should store new value x4. Then the counter increments, the beq instructions to check if loop ended , the condition is that counter equals to its maximum(20 in this case), then beq x0, x0, loop_start is always true, so it's looping, the loop end needed for hanging after the loop ended.
+
+```asm
+
+.global _start
+
+.text
+
+_start:
+addi x1, x0, 0
+addi x2, x0, 1
+addi x3, x0, 20
+addi x4, x0, 0
+addi x5, x0, 1
+
+loop_start:
+add x4, x1, x2
+add x1, x2, x0
+add x2, x4, x0
+addi x5, x5, 1
+beq x5, x3, loop_end
+beq x0, x0, loop_start
+
+loop_end:
+beq x0, x0, loop_end
+
+```
+
+To run this the assembly file needs to be compiled to the hex, where every line is one instruction, to do this following commands were used.
+
+```
+clang --target=riscv32 -march=rv32i -mno-relax -c test.s -o test.o
+llvm-objcopy -O binary -j .text test.o test.bin
+od -An -v -tx4 -w4 test.bin | tr -d ' ' > prog.hex
+```
+
+Then the testbench can be tested with ghdl. The waveform should be used to verify the result is correct.
+
+![](images/screenshot_2026-11-29_18-32-45.png)
+
+So, the waveform shows that everything is correct.
+
+add x4, x1, x2 the first 0x00001A6D is the 20th value 6765
+add x1, x2, x0 stores 19th in the x1
+add x2, x4, x0 stores 20th value in the x2
+addi x5, x5, 1 increments the counter, it becomes 20 and the 0x00000014
+beq x5, x3, loop_end checks if equal, gives true then goes to loop end
+beq x0, x0, loop_start
+
+The RTL viewer from quartus.
+
+![](images/screenshot_2026-11-29_19-51-03.png)
