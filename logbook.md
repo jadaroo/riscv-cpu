@@ -1,5 +1,5 @@
-# Logbook Computer Architecture & Synthesis
-# Dilmukhammed Bergenev, 583528
+### title: Logbook Computer Architecture & Synthesis
+### author: Dilmukhammed Bergenev, 583528
 
 # Week 1
 
@@ -1923,7 +1923,7 @@ Finally, to test that all this architecture is correct, the assembly program was
 
 The starting values are stored in x1 and x2, they are 0 and 1 at the start. The register for calculating their sum is x4. The register to store maximum count to check loop condition is x3, the counter is x5. The counter should go till 20 to get 20th value as asked in the brightspace. Loop is just adding x1 and x2 and store in the x4, then the x1 should store x2 and x2 should store new value x4. Then the counter increments, the beq instructions to check if loop ended , the condition is that counter equals to its maximum(20 in this case), then beq x0, x0, loop_start is always true, so it's looping, the loop end needed for hanging after the loop ended.
 
-```asm
+```riscv
 
 .global _start
 
@@ -1973,3 +1973,345 @@ So, the waveform shows that everything is correct.
 The RTL viewer from quartus.
 
 ![](images/screenshot_2026-11-29_19-51-03.png)
+
+# Week 6
+
+For the week 6 the data memory block was implemented, together with lw and sw instructions.
+
+First, the imm extender had to be changed, since the sw instruction has different format for the position of imm.
+
+Here is the updated version.
+
+```vhdl
+
+library ieee;
+use ieee.std_logic_1164.all;
+use ieee.numeric_std.all;
+
+entity extender is
+    port(
+        instr : in std_logic_vector(31 downto 0);
+        imm : out std_logic_vector(31 downto 0);
+        immSrc : in std_logic_vector(1 downto 0)
+    );
+end entity extender;
+
+architecture RTL of extender is
+begin
+    process(instr, immSrc)
+    begin
+        case immSrc is
+            when "00" => 
+                imm <= STD_LOGIC_VECTOR(TO_SIGNED(TO_INTEGER(SIGNED(instr(31 downto 20))), 32));
+            when "10" =>
+                imm <= STD_LOGIC_VECTOR(TO_SIGNED(TO_INTEGER(SIGNED(instr(31) & instr(7) & instr(30 downto 25) & instr(11 downto 8) & '0')), 32));
+            when "01" => 
+                imm <= STD_LOGIC_VECTOR(TO_SIGNED(TO_INTEGER(SIGNED(instr(31 downto 25) & instr(11 downto 7))), 32));
+            when others =>
+                imm <= (others => '0');
+        end case;
+    end process ;
+    
+end architecture RTL;
+
+```
+
+Then the control unit block also changed to handle the lw and sw instructions. Also the result src and mem write outputs has to be added to control the data memory block memory enabled flag and the mux for the register file write data input. The alu control is adding because the lw and sw operations add register value with the imm to get the address of the word in the memory.
+
+This block was added to it.
+
+```vhdl
+
+when "0000011" => --lw
+  case instr(14 downto 12) is
+  when "010" =>
+    alu_op <= "0000";
+    rw <= '1';
+    alu_src <= '1';
+    immSrc <= "00";
+    res_src <= "01";
+  when others =>
+      rw <= '0';
+  end case;
+
+when "0100011" => --sw
+  case instr(14 downto 12) is
+    when "010" =>
+      alu_op <= "0000";
+      rw <= '0';
+      alu_src <= '1';
+      immSrc <= "01";
+      mem_write <= '1';
+    when others =>
+      rw <= '0';
+  end case;
+
+```
+
+So here is the mux for the res src. It takes alu result if the instructions uses alu result to store it in the register file, the data output from the data memory if the instruction is for example lw, to load the data from the memory to the register.
+
+```vhdl 
+
+library ieee;
+use ieee.std_logic_1164.all;
+use ieee.numeric_std.all;
+
+entity ressrcmux is
+    port(
+        res_src : in std_logic_vector(1 downto 0);
+        alu_res : in std_logic_vector(31 downto 0);
+        rd : in std_logic_vector(31 downto 0); 
+        pc4 : in std_logic_vector(31 downto 0);
+        wd : out std_logic_vector(31 downto 0)
+    );
+end entity ressrcmux;
+
+architecture RTL of ressrcmux is
+begin
+    process(res_src, alu_res, rd, pc4)
+        begin
+            case res_src is
+                when "00" =>
+                    wd <= alu_res;
+                when "10" =>
+                    wd <= pc4; 
+                when "01" =>
+                    wd <= rd;        
+                when others =>
+                    wd <= (others => '0');
+            end case;
+    end process;
+end architecture RTL;
+
+```
+
+And the data memory itself was implemented. It is 62 on 32 ram, with async read and sync write. The adr input also has to be divided by four since the design uses byte addressing.
+
+```vhdl
+
+library IEEE; 
+use IEEE.STD_LOGIC_1164.all;
+use IEEE.NUMERIC_STD.all;
+use ieee.std_logic_textio.all;
+use std.textio.all;
+
+entity datapath is
+    port(
+        clk : in std_logic;
+        we : in STD_LOGIC;
+        adr : in STD_LOGIC_VECTOR(31 downto 0);
+        write_data : in STD_LOGIC_VECTOR(31 downto 0);
+        read_data : out std_logic_vector(31 downto 0)
+    );
+end entity datapath;
+
+architecture RTL of datapath is
+    type mem_array is array (63 downto 0) of STD_LOGIC_VECTOR(31 downto 0);
+    signal mem : mem_array := (others => (others => '0'));
+begin
+    process(clk)
+    begin
+        if rising_edge(clk) then
+            if we = '1' then
+                mem(TO_INTEGER(UNSIGNED(adr(7 downto 2)))) <= write_data;
+            end if;
+        end if;
+    end process;
+
+    read_data <= mem(TO_INTEGER(UNSIGNED(adr(7 downto 2))));
+end architecture RTL;
+
+```
+
+So finally new updated control block includes all new entities. The register file data input is now the output of res src mux, and the now the res output is the output of res src mux to see it on the waveform for the tests.
+
+```vhdl 
+
+library ieee;
+use ieee.std_logic_1164.all;
+use ieee.numeric_std.all;
+
+entity controlBlock is
+    port(
+        clk : in STD_LOGIC;
+        rst : in STD_LOGIC;
+        res : out std_logic_vector(31 downto 0)
+    );
+end entity controlBlock;
+
+architecture RTL of controlBlock is
+    signal rw : std_logic := '0';
+    signal mw : STD_LOGIC;
+
+    signal alu_op : std_logic_vector(3 downto 0) := (others => '0');
+    signal alu_src : std_logic := '0';
+    signal final_alu_b : std_logic_vector(31 downto 0) := (others => '0');
+    signal alu_res : std_logic_vector(31 downto 0) := (others => '0');
+
+    signal immSrc : std_logic_vector(1 downto 0);
+    signal resSrc : std_logic_vector(1 downto 0);
+
+    signal imm : std_logic_vector(31 downto 0) := (others => '0');
+
+    signal pcSrc : STD_LOGIC;
+    signal pc : std_logic_vector(31 downto 0);
+    signal pcp4 : std_logic_vector(31 downto 0);
+    signal pc_next : std_logic_vector(31 downto 0);
+    signal pcTarget : std_logic_vector(31 downto 0);
+
+    signal dout1 : std_logic_vector(31 downto 0) := (others => '0');
+    signal dout2 : std_logic_vector(31 downto 0) := (others => '0');
+    signal adr_we : std_logic_vector(4 downto 0) := (others => '0');
+    signal adr_re1 : std_logic_vector(4 downto 0) := (others => '0');
+    signal adr_re2 : std_logic_vector(4 downto 0) := (others => '0');
+
+    signal instr : std_logic_vector(31 downto 0);
+
+    signal datapath_out : std_logic_vector(31 downto 0);
+    signal resMuxOut : std_logic_vector(31 downto 0);
+    signal zero : STD_LOGIC;
+begin
+    controlUnit_inst : entity work.controlUnit
+        port map(
+            instr     => instr,
+            rw        => rw,
+            alu_op    => alu_op,
+            alu_src   => alu_src,
+            immSrc    => immSrc,
+            res_src   => resSrc,
+            mem_write => mw
+        );
+    
+    riscv_inst : entity work.riscv
+        port map(
+            clk     => clk,
+            we      => rw,
+            adr_re1 => adr_re1,
+            adr_re2 => adr_re2,
+            adr_we  => adr_we,
+            dout1   => dout1,
+            dout2   => dout2,
+            din     => resMuxOut
+        );
+    
+    Alu : entity work.alu
+        port map(
+            a           => dout1,
+            b           => final_alu_b,
+            alu_control => alu_op,
+            z           => zero,
+            res         => alu_res
+        );
+
+    Mux : entity work.alusrcmux
+        port map(
+            r       => dout2,
+            i       => imm,
+            alu_src => alu_src,
+            b       => final_alu_b
+        );
+
+    Extender : entity work.extender
+        port map(
+            instr => instr,
+            imm   => imm,
+            immSrc => immSrc
+        );
+
+    pcplus4_inst : entity work.pcplus4
+        port map(
+            pc   => pc,
+            pcp4 => pcp4
+        );
+    
+    pc_inst : entity work.pc
+        port map(
+            clk     => clk,
+            pc_next => pc_next,
+            pc_out  => pc,
+            rst     => rst
+        );
+
+    pcnext_inst : entity work.pcnext
+        port map(
+            pcTarget => pcTarget,
+            pcplus4  => pcp4,
+            pcSrc    => pcSrc,
+            pcNext   => pc_next
+        );
+
+    pctarget_inst : entity work.pctarget
+        port map(
+            pc       => pc,
+            immExt   => imm,
+            pcTarget => pcTarget
+        );
+
+    instr_memory_inst : entity work.instr_memory
+        port map(
+            adr       => pc,
+            instr_out => instr
+        );
+
+    ressrcmux_inst : entity work.ressrcmux
+        port map(
+            res_src => resSrc,
+            alu_res => alu_res,
+            rd      => datapath_out,
+            pc4     => pcp4,
+            wd      => resMuxOut
+        );
+
+    datapath_inst : entity work.datapath
+        port map(
+            clk        => clk,
+            we         => mw,
+            adr        => alu_res,
+            write_data => dout2,
+            read_data  => datapath_out
+        );
+
+    adr_we <= instr(11 downto 7);
+    adr_re1 <= instr(19 downto 15);
+    adr_re2 <= instr(24 downto 20);
+    res <= resMuxOut;
+    pcSrc <= '1' when immSrc = "10" and zero = '1' else '0';
+end architecture RTL;
+
+```
+
+For the tests, the same program for finding 20th value of Fibonacci sequence was used, but now the lw is used to store the register value of x2(second number) in word with index 1 (6 + 0 = 6 / 4 = 1) and in the end loop it loads it to the x6 register.
+
+```asm
+
+.global _start
+
+.text
+
+_start:
+addi x1, x0, 0
+addi x2, x0, 1
+addi x3, x0, 20
+addi x4, x0, 0
+addi x5, x0, 1
+
+loop_start:
+add x4, x1, x2
+add x1, x2, x0
+add x2, x4, x0
+addi x5, x5, 1
+sw x2, 6(x0)
+beq x5, x3, loop_end
+beq x0, x0, loop_start
+
+loop_end:
+lw x6, 6(x0) 
+beq x6, x6, loop_end
+
+```
+
+The waveform after running this program:
+
+Here the second signal is the register x6 value, so it can be seen how it was to the 6765(20th number of Fibonacci) with the lw in the loop_end. The third signal is the value of first word in the data memory, it can be seen how it was being set, 18th, 19th and 20th values of Fibonacci. So with this results it can be concluded that lw and sw instructions work.
+
+![](images/screenshot_2026-12-04_16-11-24.png)

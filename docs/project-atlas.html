@@ -1,0 +1,799 @@
+<title>RISC-V Lab Atlas</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap">
+<style>
+/* Layout: a lab notebook that reads top to bottom — lineage of labs, then the live datapath as the centrepiece, then reference tables and build facts. */
+:root{
+  --bg:#eef1f4; --panel:#ffffff; --ink:#18202b; --muted:#5b6676; --line:#d5dbe3;
+  --wire:#b5bfcc; --data:#1f5fbf; --ctrl:#c46a00; --ok:#1d8a57; --warn:#b8322a; --tint:#e4ebf5;
+  --f-display:"Space Grotesk", "Segoe UI", system-ui, sans-serif;
+  --f-body:"IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+  --f-mono:"IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0e131a; --panel:#151c26; --ink:#e3e8ef; --muted:#93a0b2; --line:#283343;
+  --wire:#3a4658; --data:#6aa6ff; --ctrl:#f2a24a; --ok:#4cc68b; --warn:#ff7a6e; --tint:#1b2533; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0e131a; --panel:#151c26; --ink:#e3e8ef; --muted:#93a0b2; --line:#283343;
+  --wire:#3a4658; --data:#6aa6ff; --ctrl:#f2a24a; --ok:#4cc68b; --warn:#ff7a6e; --tint:#1b2533; color-scheme:dark}
+
+body{background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:15px;line-height:1.55;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:0 64px}
+.wrap{max-width:1180px;margin:0 auto;display:flex;flex-direction:column;gap:56px}
+h1,h2,h3{font-family:var(--f-display);text-wrap:balance;margin:0;letter-spacing:-.01em}
+h1{font-size:clamp(2rem,4.5vw,3.1rem);line-height:1.05}
+h2{font-size:1.6rem}
+h3{font-size:1.05rem}
+p{margin:0;max-width:68ch}
+code,.mono{font-family:var(--f-mono);font-size:.88em}
+.eyebrow{font-family:var(--f-mono);font-size:.72rem;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+section{display:flex;flex-direction:column;gap:18px}
+.sec-head{display:flex;flex-direction:column;gap:6px}
+.sec-head p{color:var(--muted)}
+
+/* header */
+header{padding-top:44px;display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:32px;align-items:end}
+header .lead{color:var(--muted);margin-top:12px;font-size:1.05rem}
+.spec{display:grid;grid-template-columns:auto 1fr;gap:6px 16px;font-size:.88rem;border-left:2px solid var(--line);padding-left:16px}
+.spec dt{font-family:var(--f-mono);color:var(--muted);font-size:.75rem;text-transform:uppercase;letter-spacing:.08em;padding-top:2px}
+.spec dd{margin:0}
+.stats{display:flex;flex-wrap:wrap;gap:28px;margin-top:20px}
+.stat b{display:block;font-family:var(--f-display);font-size:1.7rem;line-height:1;font-variant-numeric:tabular-nums}
+.stat span{font-size:.8rem;color:var(--muted)}
+
+/* timeline */
+.weeks{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:12px}
+.week{display:flex;flex-direction:column;gap:8px;min-width:0}
+.week-h{display:flex;justify-content:space-between;align-items:baseline;border-bottom:2px solid var(--ink);padding-bottom:4px}
+.week-h b{font-family:var(--f-display);font-size:1rem}
+.week-h span{font-size:.72rem;color:var(--muted);font-family:var(--f-mono)}
+.week.next .week-h{border-bottom-style:dashed;border-color:var(--ctrl)}
+.lab{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:10px 11px;display:flex;flex-direction:column;gap:4px}
+.lab .n{font-family:var(--f-mono);font-size:.8rem;font-weight:600}
+.lab .d{font-size:.8rem;color:var(--muted);line-height:1.35}
+.tags{display:flex;gap:4px;flex-wrap:wrap;margin-top:2px}
+.tag{font-family:var(--f-mono);font-size:.64rem;padding:1px 5px;border-radius:3px;border:1px solid var(--line);color:var(--muted)}
+.tag.tb{border-color:var(--data);color:var(--data)}
+.tag.hw{border-color:var(--ok);color:var(--ok)}
+.tag.wip{border-color:var(--ctrl);color:var(--ctrl)}
+
+/* lineage */
+.scroll{overflow-x:auto;-webkit-overflow-scrolling:touch}
+table{border-collapse:collapse;font-size:.84rem}
+.lineage th,.lineage td{padding:5px 8px;text-align:center;border-bottom:1px solid var(--line)}
+.lineage th{font-family:var(--f-mono);font-weight:500;font-size:.7rem;color:var(--muted);white-space:nowrap}
+.lineage thead th{writing-mode:vertical-rl;transform:rotate(180deg);text-align:left;height:110px;vertical-align:bottom;padding:4px 6px}
+.lineage tbody th{text-align:left;color:var(--ink);font-size:.78rem}
+.dot{display:inline-block;width:12px;height:12px;border-radius:50%;vertical-align:middle}
+.dot.new{background:var(--ink)}
+.dot.same{background:var(--data)}
+.dot.mod{background:transparent;border:2.5px solid var(--ctrl);width:12px;height:12px;box-sizing:border-box}
+.legend{display:flex;gap:18px;flex-wrap:wrap;font-size:.8rem;color:var(--muted);align-items:center}
+.legend span{display:inline-flex;gap:6px;align-items:center}
+.col-sep{border-left:1px dashed var(--line)}
+
+/* simulator */
+.sim{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:18px;display:flex;flex-direction:column;gap:16px}
+.toolbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+button,select{font:inherit;font-size:.85rem;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:6px;padding:6px 12px;cursor:pointer}
+button:hover{border-color:var(--data)}
+button:focus-visible,select:focus-visible,textarea:focus-visible,input:focus-visible{outline:2px solid var(--data);outline-offset:2px}
+button.primary{background:var(--data);border-color:var(--data);color:var(--panel);font-weight:600}
+.toolbar .sp{flex:1}
+.readout{font-family:var(--f-mono);font-size:.82rem;color:var(--muted);font-variant-numeric:tabular-nums}
+.readout b{color:var(--ink);font-weight:600}
+.speed{display:inline-flex;align-items:center;gap:6px;font-size:.8rem;color:var(--muted)}
+.diagram{overflow-x:auto;border:1px solid var(--line);border-radius:8px;background:var(--bg)}
+.diagram svg{display:block;min-width:900px;width:100%;height:auto}
+svg text{font-family:var(--f-mono);fill:var(--ink)}
+.blk{fill:var(--panel);stroke:var(--ink);stroke-width:1.4}
+.blk-t{font-family:var(--f-display);font-size:13px;font-weight:600}
+.pin{font-size:9.5px;fill:var(--muted)}
+.w{fill:none;stroke:var(--wire);stroke-width:1.6;transition:stroke .2s}
+.w.c{stroke-dasharray:5 3}
+.w.on{stroke:var(--data);stroke-width:2.6}
+.w.c.on{stroke:var(--ctrl);stroke-width:2.2}
+.jn{fill:var(--wire)} .jn.on{fill:var(--data)}
+.sig{font-size:9.5px;fill:var(--ctrl)}
+.chip rect{fill:var(--panel);stroke:var(--data);stroke-width:1}
+.chip text{font-size:10px;fill:var(--data);font-weight:600}
+.chip.off{opacity:.35}
+.chip.off rect{stroke:var(--wire)} .chip.off text{fill:var(--muted)}
+.blk.hot{stroke:var(--data);stroke-width:2.4}
+.alert{display:flex;gap:10px;align-items:flex-start;border:1px solid var(--warn);color:var(--warn);background:transparent;border-radius:6px;padding:8px 12px;font-size:.85rem}
+.alert b{font-family:var(--f-mono)}
+
+.panels{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr) minmax(0,1.1fr);gap:16px}
+.pnl{display:flex;flex-direction:column;gap:8px;min-width:0}
+.pnl h3{font-size:.8rem;font-family:var(--f-mono);text-transform:uppercase;letter-spacing:.1em;color:var(--muted);font-weight:500}
+.listing{font-family:var(--f-mono);font-size:.78rem;border:1px solid var(--line);border-radius:6px;overflow:hidden}
+.listing div{display:grid;grid-template-columns:3.4em 6.6em 1fr;gap:6px;padding:2px 8px;white-space:nowrap}
+.listing .lbl{color:var(--ctrl);grid-column:1/-1;padding-top:5px;font-size:.72rem}
+.listing .cur{background:var(--tint);box-shadow:inset 3px 0 0 var(--data)}
+.listing .adr{color:var(--muted)} .listing .hx{color:var(--muted)}
+.listing .bad{color:var(--warn)}
+.bits{display:flex;font-family:var(--f-mono);font-size:.72rem;border:1px solid var(--line);border-radius:6px;overflow:hidden}
+.bits div{display:flex;flex-direction:column;align-items:center;padding:4px 2px;border-right:1px solid var(--line);min-width:0}
+.bits div:last-child{border-right:0}
+.bits b{font-weight:500;letter-spacing:.04em;word-break:break-all}
+.bits small{color:var(--muted);font-size:.62rem;white-space:nowrap}
+.asm{font-family:var(--f-mono);font-size:1.05rem;font-weight:600}
+.ctl{width:100%;font-family:var(--f-mono);font-size:.78rem}
+.ctl td{padding:3px 6px;border-bottom:1px solid var(--line)}
+.ctl td:first-child{color:var(--muted)}
+.ctl td:nth-child(2){text-align:right;font-weight:600;color:var(--ctrl)}
+.ctl td:nth-child(3){color:var(--muted);font-size:.72rem}
+.regs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:3px;font-family:var(--f-mono);font-size:.72rem}
+.reg{border:1px solid var(--line);border-radius:4px;padding:2px 5px;display:flex;justify-content:space-between;gap:4px;font-variant-numeric:tabular-nums;min-width:0}
+.reg i{font-style:normal;color:var(--muted)}
+.reg b{font-weight:500;overflow:hidden;text-overflow:ellipsis}
+.reg.r1{border-color:var(--data);box-shadow:inset 0 0 0 1px var(--data)}
+.reg.r2{border-color:var(--data);border-style:dashed}
+.reg.wr{background:var(--ok);border-color:var(--ok)} .reg.wr i,.reg.wr b{color:var(--panel)}
+.mem{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:2px;font-family:var(--f-mono);font-size:.62rem}
+.mem div{border:1px solid var(--line);border-radius:3px;padding:2px 3px;text-align:right;font-variant-numeric:tabular-nums;color:var(--muted);min-width:0;overflow:hidden}
+.mem div.nz{color:var(--ink);font-weight:600}
+.mem div.mr{border-color:var(--data);box-shadow:inset 0 0 0 1px var(--data)}
+.mem div.mw{background:var(--ok);color:var(--panel);border-color:var(--ok)}
+.note{font-size:.78rem;color:var(--muted)}
+details{border:1px dashed var(--line);border-radius:6px;padding:8px 12px}
+summary{cursor:pointer;font-size:.85rem}
+textarea{width:100%;box-sizing:border-box;font-family:var(--f-mono);font-size:.8rem;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:8px;min-height:110px;margin-top:8px}
+
+/* reference */
+.two{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:24px}
+.ref th,.ref td{padding:4px 8px;border-bottom:1px solid var(--line);text-align:left;font-family:var(--f-mono);font-size:.76rem;white-space:nowrap}
+.ref th{color:var(--muted);font-weight:500;font-size:.68rem;text-transform:uppercase;letter-spacing:.06em}
+.ref tr.grp td{font-family:var(--f-body);font-weight:600;color:var(--muted);font-size:.74rem;padding-top:10px}
+.ref td.one{color:var(--ctrl);font-weight:600}
+.ref tr.cur td{background:var(--tint)}
+.imm{display:flex;flex-direction:column;gap:14px}
+.imm-row{display:flex;flex-direction:column;gap:4px}
+.imm-row .h{display:flex;justify-content:space-between;font-size:.8rem}
+.imm-row .h span{color:var(--muted);font-family:var(--f-mono);font-size:.72rem}
+.seg{display:flex;font-family:var(--f-mono);font-size:.68rem;border-radius:4px;overflow:hidden;border:1px solid var(--line)}
+.seg div{padding:5px 4px;text-align:center;border-right:1px solid var(--panel);white-space:nowrap;overflow:hidden}
+.seg .sx{background:var(--tint);color:var(--muted)}
+.seg .a{background:var(--data);color:var(--panel)}
+.seg .b{background:var(--ctrl);color:var(--panel)}
+.seg .z{background:var(--line);color:var(--ink)}
+
+/* fit */
+.fit td,.fit th{padding:6px 10px;border-bottom:1px solid var(--line);font-size:.82rem;text-align:left;white-space:nowrap}
+.fit th{font-family:var(--f-mono);font-size:.68rem;color:var(--muted);font-weight:500;text-transform:uppercase;letter-spacing:.06em}
+.fit td.num{text-align:right;font-family:var(--f-mono);font-variant-numeric:tabular-nums}
+.bar{display:flex;align-items:center;gap:8px;min-width:240px}
+.bar i{display:block;height:10px;background:var(--data);border-radius:2px;min-width:2px}
+.bar span{font-family:var(--f-mono);font-size:.78rem;font-variant-numeric:tabular-nums}
+
+/* flow */
+.flow svg{display:block;width:100%;min-width:760px;height:auto}
+.flow .box{fill:var(--panel);stroke:var(--line);stroke-width:1.2}
+.flow .box.k{stroke:var(--ink)}
+.flow text{font-family:var(--f-body);font-size:12px;fill:var(--ink)}
+.flow text.m{font-family:var(--f-mono);font-size:10.5px;fill:var(--muted)}
+.flow path{fill:none;stroke:var(--muted);stroke-width:1.4}
+.flow .ah{fill:var(--muted)}
+
+/* findings */
+.finds{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.find{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:14px 16px;display:flex;flex-direction:column;gap:6px;min-width:0}
+.find .sev{font-family:var(--f-mono);font-size:.66rem;text-transform:uppercase;letter-spacing:.1em}
+.find.hi{border-color:var(--warn)} .find.hi .sev{color:var(--warn)}
+.find.md .sev{color:var(--ctrl)} .find.ok{border-color:var(--ok)} .find.ok .sev{color:var(--ok)} .find.lo .sev{color:var(--muted)}
+.find p{font-size:.86rem;color:var(--muted)}
+.find pre{margin:0;font-family:var(--f-mono);font-size:.74rem;background:var(--bg);border-radius:4px;padding:8px;overflow-x:auto}
+footer{font-size:.8rem;color:var(--muted);border-top:1px solid var(--line);padding-top:16px}
+
+@media (max-width:980px){
+  header{grid-template-columns:1fr}
+  .weeks{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .panels{grid-template-columns:1fr 1fr}
+  .panels .pnl:last-child{grid-column:1/-1}
+  .two{grid-template-columns:1fr}
+}
+@media (max-width:620px){
+  .weeks{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .panels{grid-template-columns:1fr}
+  .finds{grid-template-columns:1fr}
+}
+@media (prefers-reduced-motion:reduce){.w{transition:none}}
+</style>
+
+<div class="wrap">
+
+<header>
+  <div>
+    <div class="eyebrow">Computer Architecture &amp; Synthesis · FPGA labs</div>
+    <h1>From a full adder to a single-cycle RISC-V core</h1>
+    <p class="lead">Fourteen VHDL labs on the Terasic DE10-Lite, built week by week. Each step reuses the last, ending in a datapath that fetches, decodes and runs a Fibonacci program out of <code>prog.hex</code>.</p>
+    <div class="stats">
+      <div class="stat"><b>14</b><span>lab folders</span></div>
+      <div class="stat"><b>5 + 1</b><span>weeks logged + in progress</span></div>
+      <div class="stat"><b>60</b><span>VHDL source files</span></div>
+      <div class="stat"><b>12</b><span>testbenches</span></div>
+      <div class="stat"><b>18</b><span>RV32I instructions decoded</span></div>
+    </div>
+  </div>
+  <dl class="spec">
+    <dt>Board</dt><dd>Terasic DE10-Lite</dd>
+    <dt>FPGA</dt><dd>Intel MAX 10 <code>10M50DAF484C7G</code>, 49,760 LEs</dd>
+    <dt>Synthesis</dt><dd>Quartus Prime Lite 25.1</dd>
+    <dt>Simulation</dt><dd>GHDL (VHDL-2008) via <code>scripts/sim.sh</code>, GTKWave</dd>
+    <dt>Write-up</dt><dd><code>logbook.md</code>, 1,974 lines, 24 figures</dd>
+    <dt>History</dt><dd>3 commits, 22 – 29 Nov 2026</dd>
+  </dl>
+</header>
+
+<!-- ============ TIMELINE ============ -->
+<section>
+  <div class="sec-head">
+    <div class="eyebrow">Progression</div>
+    <h2>Week by week</h2>
+    <p>Lab folders grouped by the logbook week that covers them. The last column is the <code>labs/datapath</code> folder, which is not committed yet.</p>
+  </div>
+  <div class="weeks" id="weeks"></div>
+  <div class="legend">
+    <span><i class="tag tb">tb</i> has a testbench</span>
+    <span><i class="tag hw">qpf</i> has a Quartus project</span>
+    <span><i class="tag wip">wip</i> uncommitted</span>
+  </div>
+</section>
+
+<!-- ============ LINEAGE ============ -->
+<section>
+  <div class="sec-head">
+    <div class="eyebrow">Reuse</div>
+    <h2>Where each component lives</h2>
+    <p>Each lab is self-contained, so shared components are copied between folders. Comparing file hashes shows which copies are identical and which were changed on the way.</p>
+  </div>
+  <div class="scroll"><table class="lineage" id="lineage"></table></div>
+  <div class="legend">
+    <span><i class="dot new"></i> first version</span>
+    <span><i class="dot same"></i> identical copy of the previous version</span>
+    <span><i class="dot mod"></i> changed from the previous version</span>
+  </div>
+</section>
+
+<!-- ============ SIMULATOR ============ -->
+<section id="datapath">
+  <div class="sec-head">
+    <div class="eyebrow">labs/datapath · controlBlock.vhd</div>
+    <h2>The datapath, cycle by cycle</h2>
+    <p>This is the structure of <code>controlBlock.vhd</code>, with every block and wire taken from its port maps. The simulator applies the same rules as your VHDL: the control unit's decode table, the ALU codes, the extender formats, a 64-word instruction ROM and the data memory's word addressing, <code>adr(7 downto 2)</code>. Blue wires carry data this cycle and orange dashed wires are control signals.</p>
+  </div>
+
+  <div class="sim">
+    <div class="toolbar">
+      <button id="bReset" type="button">Reset</button>
+      <button id="bBack" type="button">◀ Back</button>
+      <button id="bStep" type="button" class="primary">Step ▶</button>
+      <button id="bRun" type="button">Run</button>
+      <button id="bEnd" type="button">Run to halt</button>
+      <label class="speed" for="speed">Speed <input id="speed" type="range" min="1" max="40" value="6"></label>
+      <span class="sp"></span>
+      <label class="speed" for="prog">Program
+        <select id="prog">
+          <option value="fib">prog.hex: Fibonacci, F(20)</option>
+          <option value="l100">tests/loop100.s: count to 100</option>
+        </select>
+      </label>
+    </div>
+    <div class="readout" id="readout"></div>
+
+    <div class="diagram"><svg id="dp" viewBox="0 0 1080 600" role="img" aria-label="Single-cycle RISC-V datapath from controlBlock.vhd"></svg></div>
+
+    <div class="panels">
+      <div class="pnl">
+        <h3>Instruction memory</h3>
+        <div class="listing" id="listing"></div>
+        <details>
+          <summary>Load your own hex</summary>
+          <label class="note" for="hexIn">One 32-bit word per line, as in <code>prog.hex</code>.</label>
+          <textarea id="hexIn" spellcheck="false"></textarea>
+          <button id="bLoad" type="button">Load and reset</button>
+        </details>
+      </div>
+      <div class="pnl">
+        <h3>Decode</h3>
+        <div class="asm" id="asm"></div>
+        <div class="bits" id="bits"></div>
+        <table class="ctl" id="ctl"></table>
+      </div>
+      <div class="pnl">
+        <h3>Register file <span class="note">(riscv.vhd)</span></h3>
+        <div class="regs" id="regs"></div>
+        <h3 style="margin-top:8px">Data memory <span class="note">(datapath.vhd, 64 words)</span></h3>
+        <div class="mem" id="mem"></div>
+        <p class="note">Both ports index with <code>adr(7 downto 2)</code>, so byte address 6 maps to word 1.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ REFERENCE ============ -->
+<section>
+  <div class="sec-head">
+    <div class="eyebrow">controlUnit.vhd · alu.vhd · extender.vhd</div>
+    <h2>Decode reference</h2>
+    <p>Every case the control unit handles. Any other opcode, funct3 or funct7 falls through to the defaults, so it acts as a no-op that only advances the PC. The highlighted row follows the simulator.</p>
+  </div>
+  <div class="two">
+    <div class="scroll"><table class="ref" id="ref"></table></div>
+    <div class="imm">
+      <h3>Immediate formats (ImmSrc)</h3>
+      <div class="imm-row"><div class="h"><b>00 · I-type</b><span>addi, lw …</span></div>
+        <div class="seg"><div class="sx" style="flex:20">sign × 20</div><div class="a" style="flex:12">instr[31:20]</div></div></div>
+      <div class="imm-row"><div class="h"><b>01 · S-type</b><span>sw</span></div>
+        <div class="seg"><div class="sx" style="flex:20">sign × 20</div><div class="a" style="flex:7">[31:25]</div><div class="b" style="flex:5">[11:7]</div></div></div>
+      <div class="imm-row"><div class="h"><b>10 · B-type</b><span>beq</span></div>
+        <div class="seg"><div class="sx" style="flex:19">sign × 19</div><div class="a" style="flex:1.6">31</div><div class="b" style="flex:1.6">7</div><div class="a" style="flex:6">[30:25]</div><div class="b" style="flex:4">[11:8]</div><div class="z" style="flex:1.2">0</div></div></div>
+      <p class="note">ImmSrc also drives branching: <code>pcSrc &lt;= '1' when immSrc = "10" and zero = '1'</code>. Only <code>beq</code> sets ImmSrc to 10, so there is no separate Branch signal.</p>
+      <h3 style="margin-top:6px">ALU control codes</h3>
+      <div class="scroll"><table class="ref" id="aluref"></table></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ TOOLCHAIN ============ -->
+<section>
+  <div class="sec-head">
+    <div class="eyebrow">Toolchain</div>
+    <h2>From source to board</h2>
+    <p>Every lab goes through the same two paths: simulation with GHDL, which also runs in CI, and synthesis with Quartus for the labs that were put on the board.</p>
+  </div>
+  <div class="scroll flow">
+    <svg viewBox="0 0 980 210" role="img" aria-label="Toolchain flow">
+      <defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0,0 L10,5 L0,10 z"/></marker></defs>
+      <rect class="box k" x="10" y="78" width="120" height="54" rx="6"/><text x="70" y="101" text-anchor="middle">VHDL sources</text><text class="m" x="70" y="118" text-anchor="middle">labs/*/*.vhd</text>
+      <path d="M130,95 C160,95 160,45 190,45" marker-end="url(#ah)"/>
+      <path d="M130,115 C160,115 160,165 190,165" marker-end="url(#ah)"/>
+      <rect class="box" x="190" y="20" width="150" height="50" rx="6"/><text x="265" y="41" text-anchor="middle">GHDL -i / -m / -r</text><text class="m" x="265" y="58" text-anchor="middle">scripts/sim.sh, --std=08</text>
+      <path d="M340,45 H380" marker-end="url(#ah)"/>
+      <rect class="box" x="380" y="20" width="140" height="50" rx="6"/><text x="450" y="41" text-anchor="middle">PASS / FAIL</text><text class="m" x="450" y="58" text-anchor="middle">assert severity error</text>
+      <path d="M520,45 H560" marker-end="url(#ah)"/>
+      <rect class="box" x="560" y="20" width="140" height="50" rx="6"/><text x="630" y="41" text-anchor="middle">GTKWave</text><text class="m" x="630" y="58" text-anchor="middle">WAVE=1 → wave.ghw</text>
+      <path d="M700,45 H740" marker-end="url(#ah)"/>
+      <rect class="box" x="740" y="20" width="230" height="50" rx="6"/><text x="855" y="41" text-anchor="middle">CI on every push</text><text class="m" x="855" y="58" text-anchor="middle">.github/workflows/sim.yml</text>
+      <rect class="box" x="190" y="140" width="150" height="50" rx="6"/><text x="265" y="161" text-anchor="middle">Quartus project</text><text class="m" x="265" y="178" text-anchor="middle">.qpf + .qsf pin map</text>
+      <path d="M340,165 H380" marker-end="url(#ah)"/>
+      <rect class="box" x="380" y="140" width="140" height="50" rx="6"/><text x="450" y="161" text-anchor="middle">Map · Fit · Asm · STA</text><text class="m" x="450" y="178" text-anchor="middle">output_files/*.rpt</text>
+      <path d="M520,165 H560" marker-end="url(#ah)"/>
+      <rect class="box" x="560" y="140" width="140" height="50" rx="6"/><text x="630" y="161" text-anchor="middle">Bitstream</text><text class="m" x="630" y="178" text-anchor="middle">*.sof</text>
+      <path d="M700,165 H740" marker-end="url(#ah)"/>
+      <rect class="box k" x="740" y="140" width="230" height="50" rx="6"/><text x="855" y="161" text-anchor="middle">DE10-Lite via USB-Blaster</text><text class="m" x="855" y="178" text-anchor="middle">quartus_pgm -m JTAG -o "p;…sof"</text>
+    </svg>
+  </div>
+
+  <h3>Fitter results</h3>
+  <p class="note">From each lab's <code>output_files/*.fit.summary</code>. Bars show logic elements on a linear scale.</p>
+  <div class="scroll"><table class="fit" id="fit"></table></div>
+  <p class="note">The riscvalu lab uses exactly 1,024 registers: the 32 × 32-bit register file was synthesized into flip-flops rather than block RAM (0 memory bits). The datapath folder's summary is a copy of the riscvpc build, with the same timestamp.</p>
+</section>
+
+<!-- ============ FINDINGS ============ -->
+<section>
+  <div class="sec-head">
+    <div class="eyebrow">Notes from reading the code</div>
+    <h2>Things to check in labs/datapath</h2>
+    <p>Found while building this page. The data memory fix you made has been re-checked by running your testbench in GHDL.</p>
+  </div>
+  <div class="finds">
+    <div class="find ok">
+      <div class="sev">Fixed · verified in GHDL</div>
+      <h3>Data memory now uses word addressing</h3>
+      <p>Both ports now index with <code>adr(7 downto 2)</code>. That removes the overflow the first <code>beq</code> used to cause, makes all 64 words writable, and turns byte addresses into word indices as RV32I expects. <code>sw x2, 6(x0)</code> and <code>lw x6, 6(x0)</code> both land on word 1. The unmodified testbench now runs without errors and <code>res</code> reaches 6765 at cycle 140.</p>
+<pre>mem(TO_INTEGER(UNSIGNED(adr(7 downto 2))))</pre>
+    </div>
+    <div class="find md">
+      <div class="sev">Not tested by CI</div>
+      <h3>The testbench is skipped and checks nothing</h3>
+      <p><code>sim.sh</code> looks for <code>*_tb.vhd</code>, but this lab's file is <code>tb_controlBlock.vhd</code>, so CI never runs it. The testbench also has no <code>assert</code>, so the <code># expect: x6=6765</code> in <code>test.s</code> is never checked.</p>
+<pre>assert res = std_logic_vector(to_unsigned(6765, 32))
+  report "fib wrong" severity error;</pre>
+    </div>
+    <div class="find md">
+      <div class="sev">Stale project</div>
+      <h3>Quartus project is still riscvpc</h3>
+      <p><code>riscvpc.qsf</code> lists 11 files but not <code>datapath.vhd</code> or <code>ressrcmux.vhd</code>, so Quartus cannot compile this lab yet. Its fit reports just 1 logic element, which means nearly the whole design was optimized away. Check that Quartus can find <code>prog.hex</code> when it elaborates <code>instr_memory</code>.</p>
+    </div>
+    <div class="find lo">
+      <div class="sev">Housekeeping</div>
+      <h3>Smaller leftovers</h3>
+      <p><code>sim_build/disasm.txt</code> is from an older program without <code>sw</code>/<code>lw</code>. The data memory entity is called <code>datapath</code>, which collides with the lab's name. The README table has no row for this lab and still marks riscvpc as in progress. <code>labs/bit4counter/b7itdec.vhd</code> is empty. <code>test.s</code> now ends with <code>beq x6, x6, loop_end</code>, but the last word of <code>prog.hex</code> is still <code>fe000ee3</code> (<code>beq x0, x0</code>). Both always branch, so the result is the same, but the files are out of sync.</p>
+    </div>
+    <div class="find lo">
+      <div class="sev">Design limits</div>
+      <h3>What the core cannot run yet</h3>
+      <p>Only <code>beq</code> branches. There is no <code>jal</code>/<code>jalr</code>, although ResultSrc = 10 (PC+4) is already wired in <code>ressrcmux</code>. There is no <code>lui</code>/<code>auipc</code>, and <code>srai</code> decodes as <code>srli</code> because the I-type branch ignores funct7.</p>
+    </div>
+  </div>
+</section>
+
+<footer>Generated from the repository on 3 Dec 2026: <code>labs/</code>, <code>logbook.md</code>, <code>README.md</code>, Quartus fit summaries and a GHDL run of <code>labs/datapath</code>.</footer>
+</div>
+
+<script>
+(() => {
+"use strict";
+const $ = id => document.getElementById(id);
+
+/* ---------------- timeline ---------------- */
+const WEEKS = [
+  {w:"Week 1", s:"combinational", labs:[
+    ["3bitadder","Full adder, 3-bit ripple-carry adder",1,1],
+    ["2to4decoder","2-to-4 decoder",1,1],
+    ["mux4to1","4-to-1 multiplexer",1,1],
+    ["decoder7segment","3-bit adder shown on a 7-segment display",1,1]]},
+  {w:"Week 2", s:"sequential + memory", labs:[
+    ["ledtoggle","Clocked LED toggle",0,1],
+    ["bit4counter","4-bit counter on a 7-segment display",1,1],
+    ["rom","8 × 16-bit ROM",1,0],
+    ["ram","16 × 8-bit RAM",1,0],
+    ["ramtests","RAM on the board",0,1],
+    ["riscv","Register file, 32 × 32-bit",1,0]]},
+  {w:"Week 3", s:"arithmetic", labs:[
+    ["alu","32-bit RISC-V ALU, 10 operations",1,1]]},
+  {w:"Week 4", s:"execute stage", labs:[
+    ["riscvalu","Register file + ALU + extender + ALUSrc mux, R/I-type",1,1]]},
+  {w:"Week 5", s:"fetch + decode", labs:[
+    ["riscvpc","PC, PC+4, branch target, instruction ROM, control unit, beq",1,1]]},
+  {w:"Next", s:"memory stage", next:1, labs:[
+    ["datapath","Data memory, result mux, lw/sw. Runs Fibonacci",1,1,1]]},
+];
+$("weeks").innerHTML = WEEKS.map(wk => `
+  <div class="week${wk.next?" next":""}">
+    <div class="week-h"><b>${wk.w}</b><span>${wk.s}</span></div>
+    ${wk.labs.map(([n,d,tb,hw,wip]) => `<div class="lab"><div class="n">${n}</div><div class="d">${d}</div>
+      <div class="tags">${tb?'<i class="tag tb">tb</i>':""}${hw?'<i class="tag hw">qpf</i>':""}${wip?'<i class="tag wip">wip</i>':""}</div></div>`).join("")}
+  </div>`).join("");
+
+/* ---------------- lineage (from md5 of each file) ---------------- */
+const LABS = ["3bitadder","decoder7segment","bit4counter","riscv","alu","riscvalu","riscvpc","datapath"];
+// n = new, s = same as previous, m = modified
+const COMP = [
+  ["fulladder.vhd",      {"3bitadder":"n","decoder7segment":"s"}],
+  ["bit3adder.vhd",      {"3bitadder":"n","decoder7segment":"s"}],
+  ["decoder4to7.vhd",    {"decoder7segment":"n","bit4counter":"s"}],
+  ["riscv.vhd (regfile)",{"riscv":"n","riscvalu":"m","riscvpc":"s","datapath":"s"}],
+  ["alu.vhd",            {"alu":"n","riscvalu":"s","riscvpc":"s","datapath":"s"}],
+  ["alusrcmux.vhd",      {"riscvalu":"n","riscvpc":"s","datapath":"s"}],
+  ["extender.vhd",       {"riscvalu":"n","riscvpc":"m","datapath":"m"}],
+  ["rtype → controlUnit",{"riscvalu":"n","riscvpc":"m","datapath":"m"}],
+  ["pc / pcplus4 / pcnext / pctarget",{"riscvpc":"n","datapath":"s"}],
+  ["instr_memory.vhd",   {"riscvpc":"n","datapath":"s"}],
+  ["controlBlock.vhd",   {"riscvpc":"n","datapath":"m"}],
+  ["ressrcmux.vhd",      {"datapath":"n"}],
+  ["datapath.vhd (data mem)",{"datapath":"n"}],
+];
+const cls = {n:"new",s:"same",m:"mod"}, ttl = {n:"first version",s:"identical copy",m:"changed"};
+$("lineage").innerHTML = `<thead><tr><th></th>${LABS.map(l=>`<th>${l}</th>`).join("")}</tr></thead><tbody>${
+  COMP.map(([c,m]) => `<tr><th>${c}</th>${LABS.map(l => `<td>${m[l]?`<i class="dot ${cls[m[l]]}" title="${l}: ${ttl[m[l]]}"></i>`:""}</td>`).join("")}</tr>`).join("")}</tbody>`;
+
+/* ---------------- RISC-V model of the VHDL ---------------- */
+const PROGS = {
+  fib: { hex:["00000093","00100113","01400193","00000213","00100293","00208233","000100b3","00020133","00128293","00202323","00328463","fe0004e3","00602303","fe000ee3"],
+         labels:{0:"_start",0x14:"loop_start",0x30:"loop_end"}, expect:"x6 = 6765 (F20)" },
+  l100:{ hex:["06400093","00000113","00110113","00110463","fe210ce3","00000063"],
+         labels:{0:"_start",8:"loop_start",0x14:"loop_end"}, expect:"x1 = 100, x2 = 100, pc = 0x14" },
+};
+const u32 = x => x >>> 0, s32 = x => x | 0;
+const hex8 = x => "0x" + u32(x).toString(16).padStart(8,"0");
+const bits = (x,hi,lo) => (u32(x) >>> lo) & ((1 << (hi-lo+1)) - 1 >>> 0);
+const sext = (v,n) => (v << (32-n)) >> (32-n);
+
+const ALUNAME = {"0000":"add","0001":"sll","0010":"slt","0011":"sltu","0100":"xor","0101":"srl","0110":"or","0111":"and","1000":"sub","1101":"sra"};
+const b2 = (v,n) => v.toString(2).padStart(n,"0");
+
+function control(ins){ // mirrors controlUnit.vhd exactly
+  const op=bits(ins,6,0), f3=bits(ins,14,12), f7=bits(ins,31,25);
+  const c={rw:0,aluop:"0000",alusrc:0,immsrc:0,ressrc:0,mw:0,cls:"nop"};
+  const R=["0000","0001","0010","0011","0100","0101","0110","0111"];
+  if(op===0b0110011){
+    if(f7===0){c.aluop=R[f3];c.rw=1;c.cls="R";}
+    else if(f7===0b0100000 && (f3===0||f3===5)){c.aluop=f3===0?"1000":"1101";c.rw=1;c.cls="R";}
+  } else if(op===0b0010011){c.aluop=R[f3];c.rw=1;c.alusrc=1;c.cls="I";}
+  else if(op===0b1100011 && f3===0){c.aluop="1000";c.immsrc=2;c.cls="beq";}
+  else if(op===0b0000011 && f3===2){c.rw=1;c.alusrc=1;c.ressrc=1;c.cls="lw";}
+  else if(op===0b0100011 && f3===2){c.alusrc=1;c.immsrc=1;c.mw=1;c.cls="sw";}
+  return c;
+}
+function extend(ins,immsrc){
+  if(immsrc===0) return sext(bits(ins,31,20),12);
+  if(immsrc===1) return sext((bits(ins,31,25)<<5)|bits(ins,11,7),12);
+  if(immsrc===2) return sext((bits(ins,31,31)<<12)|(bits(ins,7,7)<<11)|(bits(ins,30,25)<<5)|(bits(ins,11,8)<<1),13);
+  return 0;
+}
+function alu(a,b,op){
+  a=u32(a);b=u32(b);const sh=b&31;let r=0;
+  switch(op){
+    case"0000":r=a+b;break; case"1000":r=a-b;break; case"0111":r=a&b;break; case"0110":r=a|b;break;
+    case"0001":r=a<<sh;break; case"0101":r=a>>>sh;break; case"1101":r=s32(a)>>sh;break;
+    case"0011":r=a<b?1:0;break; case"0100":r=a^b;break; case"0010":r=s32(a)<s32(b)?1:0;break;
+  }
+  r=u32(r); return {r, z: r===0?1:0};
+}
+function disasm(ins,pc,labels){
+  const op=bits(ins,6,0), rd=bits(ins,11,7), rs1=bits(ins,19,15), rs2=bits(ins,24,20), f3=bits(ins,14,12), f7=bits(ins,31,25);
+  const x=n=>"x"+n;
+  if(op===0x33){const m={0:f7?"sub":"add",1:"sll",2:"slt",3:"sltu",4:"xor",5:f7?"sra":"srl",6:"or",7:"and"}[f3];return `${m} ${x(rd)}, ${x(rs1)}, ${x(rs2)}`;}
+  if(op===0x13){const m=["addi","slli","slti","sltiu","xori",f7?"srai":"srli","ori","andi"][f3];const im=(f3===1||f3===5)?bits(ins,24,20):extend(ins,0);return `${m} ${x(rd)}, ${x(rs1)}, ${im}`;}
+  if(op===0x03) return `${f3===2?"lw":"load?"} ${x(rd)}, ${extend(ins,0)}(${x(rs1)})`;
+  if(op===0x23) return `${f3===2?"sw":"store?"} ${x(rs2)}, ${extend(ins,1)}(${x(rs1)})`;
+  if(op===0x63){const t=u32(pc+extend(ins,2));const m=["beq","bne","?","?","blt","bge","bltu","bgeu"][f3];return `${m} ${x(rs1)}, ${x(rs2)}, ${labels[t]||hex8(t)}`;}
+  return `.word ${hex8(ins)}`;
+}
+
+// machine state
+let rom=[], labels={}, S, hist=[], expect="";
+function load(hexLines, lbls, exp){
+  rom=new Array(64).fill(0);
+  hexLines.slice(0,64).forEach((h,i)=>rom[i]=u32(parseInt(h,16)));
+  labels=lbls||{}; expect=exp||"";
+  reset();
+}
+function reset(){S={pc:0,regs:new Array(32).fill(0),mem:new Array(64).fill(0),cycle:0};hist=[];render();}
+function evalCycle(s){ // combinational values for the current cycle, as the VHDL sees them
+  const ins=rom[(s.pc>>>2)&63];
+  const c=control(ins);
+  const rs1=bits(ins,19,15), rs2=bits(ins,24,20), rd=bits(ins,11,7);
+  const rd1=s.regs[rs1], rd2=s.regs[rs2];
+  const imm=extend(ins,c.immsrc);
+  const srcB=c.alusrc?imm:rd2;
+  const {r:aluRes,z}=alu(rd1,srcB,c.aluop);
+  const word = (aluRes >>> 2) & 63;   // adr(7 downto 2)
+  const readData = s.mem[word];
+  const pc4=u32(s.pc+4), pcT=u32(s.pc+imm);
+  const pcSrc = (c.immsrc===2 && z)?1:0;
+  const result = c.ressrc===0?aluRes : c.ressrc===1?readData : c.ressrc===2?pc4 : 0;
+  return {ins,c,rs1,rs2,rd,rd1,rd2,imm,srcB,aluRes,z,word,readData,pc4,pcT,pcSrc,result,pcNext:pcSrc?pcT:pc4};
+}
+function step(){
+  const v=evalCycle(S);
+  hist.push({pc:S.pc,regs:S.regs.slice(),mem:S.mem.slice(),cycle:S.cycle});
+  if(hist.length>5000) hist.shift();
+  if(v.c.rw && v.rd!==0) S.regs[v.rd]=s32(v.result);
+  if(v.c.mw) S.mem[v.word]=s32(v.rd2);
+  S.pc=v.pcNext; S.cycle++;
+}
+function back(){ if(hist.length){S=hist.pop();render();} }
+function runToHalt(){
+  const seen=new Set();
+  for(let i=0;i<20000;i++){
+    const key=S.pc+"|"+S.regs.join(",")+"|"+S.mem.join(",");
+    if(seen.has(key)) break; seen.add(key); step();
+  }
+  render();
+}
+
+/* ---------------- datapath SVG ---------------- */
+const NS="http://www.w3.org/2000/svg";
+const svg=$("dp");
+const el=(t,a,p=svg)=>{const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);p.appendChild(e);return e;};
+const txt=(x,y,s,c,anchor)=>{const e=el("text",{x,y,class:c||"pin","text-anchor":anchor||"start"});e.textContent=s;return e;};
+const P=pts=>"M"+pts.map(p=>p.join(",")).join(" L");
+
+const gW=el("g",{}), gB=el("g",{}), gC=el("g",{});
+// wires: id, points, control?, active(v)
+const isA=(v,...k)=>k.includes(v.c.cls);
+const WIRES=[
+  ["pcnext",[[44,270],[70,270]],0,()=>1],
+  ["pc_im",[[120,270],[160,270]],0,()=>1],
+  ["pc_add",[[140,270],[140,395],[160,395]],0,()=>1],
+  ["pc_tgt",[[140,395],[140,485],[600,485]],0,v=>isA(v,"beq")],
+  ["four",[[148,425],[160,425]],0,()=>1],
+  ["p4",[[210,410],[230,410],[230,560]],0,v=>!v.pcSrc],
+  ["p4_mux",[[230,560],[12,560],[12,250],[20,250]],0,v=>!v.pcSrc],
+  ["p4_res",[[230,560],[945,560],[945,310],[960,310]],0,v=>v.c.ressrc===2],
+  ["tgt_mux",[[650,500],[670,500],[670,585],[4,585],[4,290],[20,290]],0,v=>v.pcSrc],
+  ["ins",[[270,270],[300,270]],0,()=>1],
+  ["ins_bus",[[300,60],[300,405]],0,()=>1],
+  ["ins_cu",[[300,60],[400,60]],0,()=>1],
+  ["a1",[[300,190],[380,190]],0,v=>v.c.cls!=="nop"],
+  ["a2",[[300,220],[380,220]],0,v=>isA(v,"R","sw","beq")],
+  ["a3",[[300,250],[380,250]],0,v=>v.c.rw],
+  ["ext_in",[[300,405],[380,405]],0,v=>isA(v,"I","lw","sw","beq")],
+  ["rd1",[[500,200],[620,200]],0,v=>v.c.cls!=="nop"],
+  ["rd2",[[500,250],[560,250]],0,v=>isA(v,"R","beq")],
+  ["rd2_wd",[[520,250],[520,340],[725,340],[725,290],[740,290]],0,v=>isA(v,"sw")],
+  ["imm",[[490,405],[540,405]],0,v=>isA(v,"I","lw","sw","beq")],
+  ["imm_mux",[[540,405],[540,290],[560,290]],0,v=>isA(v,"I","lw","sw")],
+  ["imm_tgt",[[540,405],[540,515],[600,515]],0,v=>isA(v,"beq")],
+  ["srcb",[[584,270],[620,270]],0,v=>v.c.cls!=="nop"],
+  ["alu_a",[[680,240],[740,240]],0,v=>isA(v,"lw","sw")],
+  ["alu_res",[[710,240],[710,160],[930,160],[930,230],[960,230]],0,v=>v.c.ressrc===0&&v.c.rw],
+  ["alu_o",[[680,240],[710,240]],0,v=>v.c.cls!=="nop"],
+  ["rdata",[[860,270],[960,270]],0,v=>isA(v,"lw")],
+  ["result",[[984,270],[1010,270],[1010,545],[350,545],[350,295],[380,295]],0,v=>v.c.rw],
+  ["res_out",[[1010,270],[1052,270]],0,v=>v.c.rw],
+  // control
+  ["c_rw",[[440,128],[440,170]],1,v=>v.c.rw],
+  ["c_res",[[540,35],[972,35],[972,222]],1,v=>v.c.ressrc],
+  ["c_mw",[[540,52],[800,52],[800,200]],1,v=>v.c.mw],
+  ["c_alu",[[540,69],[650,69],[650,185]],1,v=>v.c.cls!=="nop"],
+  ["c_src",[[540,86],[572,86],[572,238]],1,v=>v.c.alusrc],
+  ["c_br",[[540,100],[720,100]],1,v=>v.c.immsrc===2],
+  ["c_imm",[[515,128],[515,365],[435,365],[435,380]],1,v=>v.c.immsrc],
+  ["zero",[[680,212],[690,212],[690,120],[720,120]],1,v=>v.z],
+  ["pcsrc",[[750,110],[770,110],[770,8],[32,8],[32,238]],1,v=>v.pcSrc],
+];
+const wireEls={};
+for(const [id,pts,ctl] of WIRES){
+  wireEls[id]=el("path",{d:P(pts),class:"w"+(ctl?" c":""),"marker-end":""},gW);
+}
+const JN=[[140,270,"pc_add"],[140,395,"pc_tgt"],[230,560,"p4_res"],[300,270,"ins_bus"],[300,190,"a1"],[300,220,"a2"],[300,250,"a3"],[520,250,"rd2_wd"],[540,405,"imm"],[710,240,"alu_res"],[1010,270,"result"]];
+const jnEls=JN.map(([x,y,w])=>[el("circle",{cx:x,cy:y,r:3,class:"jn"},gW),w]);
+
+// blocks
+const box=(x,y,w,h,title,id)=>{const r=el("rect",{x,y,width:w,height:h,rx:4,class:"blk",id},gB);const t=txt(x+w/2,y+h/2+4,title,"blk-t","middle");gB.appendChild(t);return r;};
+const mux=(x,y,w,h,id)=>el("polygon",{points:`${x},${y} ${x+w},${y+h*.2} ${x+w},${y+h*.8} ${x},${y+h}`,class:"blk",id},gB);
+const adder=(x,y,w,h,id)=>{const p=el("polygon",{points:`${x},${y} ${x+w},${y+h*.25} ${x+w},${y+h*.75} ${x},${y+h} ${x},${y+h*.6} ${x+8},${y+h/2} ${x},${y+h*.4}`,class:"blk",id},gB);gB.appendChild(txt(x+w*.6,y+h/2+5,"+","blk-t","middle"));return p;};
+const clk=(x,y)=>el("path",{d:`M${x-7},${y} L${x},${y-8} L${x+7},${y}`,fill:"none",stroke:"currentColor",class:"w"},gB);
+
+mux(20,230,24,80,"b_pcmux");
+gB.appendChild(txt(23,252,"0")); gB.appendChild(txt(23,293,"1"));
+box(70,245,50,50,"PC","b_pc"); clk(95,295);
+box(160,220,110,100,"","b_im");
+gB.appendChild(txt(215,262,"Instruction","blk-t","middle")); gB.appendChild(txt(215,278,"memory","blk-t","middle"));
+gB.appendChild(txt(165,266,"A")); gB.appendChild(txt(255,266,"RD"));
+adder(160,380,50,60,"b_p4"); gB.appendChild(txt(140,429,"4"));
+box(400,18,140,110,"","b_cu");
+gB.appendChild(txt(470,78,"Control unit","blk-t","middle"));
+gB.appendChild(txt(404,57,"op,f3,f7"));
+[["ResultSrc",35],["MemWrite",52],["ALUControl",69],["ALUSrc",86],["ImmSrc",100]].forEach(([n,y])=>gB.appendChild(txt(536,y+3,n,"pin","end")));
+gB.appendChild(txt(444,124,"RegWrite"));
+box(380,170,120,150,"","b_rf");
+gB.appendChild(txt(440,272,"Register","blk-t","middle")); gB.appendChild(txt(440,288,"file","blk-t","middle"));
+[["A1",193],["A2",223],["A3",253],["WD3",298]].forEach(([n,y])=>gB.appendChild(txt(384,y+3,n)));
+gB.appendChild(txt(496,203,"RD1","pin","end")); gB.appendChild(txt(496,253,"RD2","pin","end"));
+gB.appendChild(txt(444,183,"WE3")); clk(440,320);
+[["rs1 19:15",186],["rs2 24:20",216],["rd 11:7",246]].forEach(([n,y])=>gB.appendChild(txt(306,y,n)));
+gB.appendChild(txt(306,401,"31:7"));
+box(380,380,110,50,"Extend","b_ext");
+mux(560,230,24,80,"b_srcmux"); gB.appendChild(txt(563,253,"0")); gB.appendChild(txt(563,293,"1"));
+el("polygon",{points:"620,170 680,200 680,280 620,310 620,255 632,240 620,225",class:"blk",id:"b_alu"},gB);
+gB.appendChild(txt(656,245,"ALU","blk-t","middle"));
+gB.appendChild(txt(684,209,"Zero"));
+adder(600,470,50,60,"b_tgt");
+box(740,200,120,120,"","b_dm");
+gB.appendChild(txt(800,254,"Data","blk-t","middle")); gB.appendChild(txt(800,270,"memory","blk-t","middle"));
+gB.appendChild(txt(744,243,"A")); gB.appendChild(txt(744,293,"WD")); gB.appendChild(txt(856,273,"RD","pin","end")); gB.appendChild(txt(804,213,"WE"));
+clk(800,320);
+mux(960,210,24,120,"b_resmux");
+gB.appendChild(txt(963,233,"00")); gB.appendChild(txt(963,273,"01")); gB.appendChild(txt(963,313,"10"));
+// AND gate for pcSrc
+el("path",{d:"M720,90 H735 A20,20 0 0 1 735,130 H720 Z",class:"blk",id:"b_and"},gB);
+gB.appendChild(txt(732,114,"&","blk-t","middle"));
+gB.appendChild(txt(778,24,"PCSrc","sig"));
+gB.appendChild(txt(1056,274,"res"));
+// signal value labels (control)
+const sigT={};
+[["c_res",976,60],["c_mw",804,76],["c_alu",654,150],["c_src",576,130],["c_rw",444,160],["c_imm",519,350],["pcsrc",36,26],["zero",694,150]].forEach(([id,x,y])=>{sigT[id]=txt(x,y,"","sig");gC.appendChild(sigT[id]);});
+
+// value chips
+const chips={};
+function chip(id,x,y,label){
+  const g=el("g",{class:"chip"},gC); el("rect",{x,y:y-11,width:label.length*6.2+70,height:15,rx:3},g);
+  const t=el("text",{x:x+4,y:y},g); chips[id]={g,t,label}; return g;
+}
+chip("pc",64,318,"PC"); chip("instr",160,340,"Instr"); chip("p4",236,472,"PC+4");
+chip("rd1",506,194,"RD1"); chip("rd2",590,332,"RD2"); chip("imm",380,450,"ImmExt");
+chip("alu",812,150,"ALUResult"); chip("rd",866,300,"ReadData"); chip("res",820,535,"Result"); chip("tgt",680,476,"PCTarget");
+
+/* ---------------- render ---------------- */
+const short=x=>{const v=s32(x);return Math.abs(v)<100000?String(v):hex8(x);};
+function render(){
+  const v=evalCycle(S);
+  for(const [id,,,on] of WIRES) wireEls[id].classList.toggle("on",!!on(v));
+  for(const [e,w] of jnEls) e.classList.toggle("on",wireEls[w].classList.contains("on"));
+  const hot={b_pc:1,b_im:1,b_cu:1,b_pcmux:1,b_p4:1,
+    b_rf:v.c.cls!=="nop",b_ext:isA(v,"I","lw","sw","beq"),b_srcmux:v.c.cls!=="nop",b_alu:v.c.cls!=="nop",
+    b_dm:isA(v,"lw","sw"),b_resmux:v.c.rw,b_tgt:isA(v,"beq"),b_and:isA(v,"beq")};
+  for(const k in hot){const e=$(k); if(e) e.classList.toggle("hot",!!hot[k]);}
+  const setChip=(id,val,on)=>{const c=chips[id];c.t.textContent=`${c.label} ${short(val)}`;c.g.classList.toggle("off",!on);
+    c.g.querySelector("rect").setAttribute("width",c.t.textContent.length*6.1+8);};
+  setChip("pc",S.pc,1); setChip("instr",v.ins,1); chips.instr.t.textContent="Instr "+hex8(v.ins);
+  chips.instr.g.querySelector("rect").setAttribute("width",chips.instr.t.textContent.length*6.1+8);
+  setChip("p4",v.pc4,!v.pcSrc);
+  setChip("rd1",v.rd1,v.c.cls!=="nop"); setChip("rd2",v.rd2,isA(v,"R","sw","beq"));
+  setChip("imm",v.imm,isA(v,"I","lw","sw","beq")); setChip("alu",v.aluRes,v.c.cls!=="nop");
+  setChip("rd",v.readData,isA(v,"lw")); setChip("res",v.result,v.c.rw); setChip("tgt",v.pcT,isA(v,"beq"));
+  sigT.c_res.textContent=b2(v.c.ressrc,2); sigT.c_mw.textContent=v.c.mw; sigT.c_alu.textContent=v.c.aluop;
+  sigT.c_src.textContent=v.c.alusrc; sigT.c_rw.textContent=v.c.rw; sigT.c_imm.textContent=b2(v.c.immsrc,2);
+  sigT.pcsrc.textContent=v.pcSrc; sigT.zero.textContent=v.z;
+
+  $("readout").innerHTML=`cycle <b>${S.cycle}</b> · PC <b>${hex8(S.pc)}</b> · next PC <b>${hex8(v.pcNext)}</b> · ${v.c.cls==="nop"?"no-op":v.c.cls+"-type"} · expected end state: ${expect}`;
+
+  // listing
+  let h=""; const n=Math.max(1,rom.reduce((m,w,i)=>w?i+1:m,0));
+  for(let i=0;i<n;i++){const a=i*4;
+    if(labels[a]) h+=`<div class="lbl">${labels[a]}:</div>`;
+    const c=control(rom[i]); const d=disasm(rom[i],a,labels);
+    h+=`<div class="${a===S.pc?"cur":""}"><span class="adr">${a.toString(16).padStart(2,"0")}</span><span class="hx">${rom[i].toString(16).padStart(8,"0")}</span><span class="${c.cls==="nop"?"bad":""}" title="${c.cls==="nop"?"not decoded by controlUnit: behaves as a no-op":""}">${d}</span></div>`;}
+  $("listing").innerHTML=h;
+
+  // decode
+  $("asm").textContent=disasm(v.ins,S.pc,labels);
+  const B=b2(v.ins,32), f=(a,b,n)=>`<div style="flex:${a-b+1}"><b>${B.slice(31-a,32-b)}</b><small>${n}</small></div>`;
+  const fmt=v.c.cls==="R"?[[31,25,"funct7"],[24,20,"rs2"],[19,15,"rs1"],[14,12,"f3"],[11,7,"rd"],[6,0,"opcode"]]
+    :v.c.cls==="sw"?[[31,25,"imm[11:5]"],[24,20,"rs2"],[19,15,"rs1"],[14,12,"f3"],[11,7,"imm[4:0]"],[6,0,"opcode"]]
+    :v.c.cls==="beq"?[[31,25,"imm 12|10:5"],[24,20,"rs2"],[19,15,"rs1"],[14,12,"f3"],[11,7,"imm 4:1|11"],[6,0,"opcode"]]
+    :[[31,20,"imm[11:0]"],[19,15,"rs1"],[14,12,"f3"],[11,7,"rd"],[6,0,"opcode"]];
+  $("bits").innerHTML=fmt.map(x=>f(...x)).join("");
+  const rows=[["RegWrite",v.c.rw,"rw"],["ALUSrc",v.c.alusrc,v.c.alusrc?"immediate":"RD2"],["ImmSrc",b2(v.c.immsrc,2),["I","S","B","—"][v.c.immsrc]],
+    ["ResultSrc",b2(v.c.ressrc,2),["ALU","memory","PC+4","—"][v.c.ressrc]],["MemWrite",v.c.mw,"mem_write"],
+    ["ALUControl",v.c.aluop,ALUNAME[v.c.aluop]||""],["Zero",v.z,"ALU result = 0"],["PCSrc",v.pcSrc,v.pcSrc?"take branch":"PC+4"]];
+  $("ctl").innerHTML=rows.map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td><td>${r[2]}</td></tr>`).join("");
+
+  // regs
+  $("regs").innerHTML=S.regs.map((r,i)=>{let c="reg";
+    if(v.c.cls!=="nop"&&i===v.rs1)c+=" r1"; if(isA(v,"R","sw","beq")&&i===v.rs2&&i!==v.rs1)c+=" r2";
+    if(v.c.rw&&i===v.rd&&i!==0)c+=" wr";
+    return `<div class="${c}" title="x${i} = ${hex8(r)}"><i>x${i}</i><b>${r}</b></div>`;}).join("");
+  // mem
+  $("mem").innerHTML=S.mem.map((m,i)=>{let c=m?"nz":"";
+    if(isA(v,"lw")&&i===v.word)c+=" mr"; if(v.c.mw&&i===v.word)c+=" mw";
+    return `<div class="${c}" title="word ${i}">${m}</div>`;}).join("");
+
+  // reference highlight
+  document.querySelectorAll("#ref tr[data-k]").forEach(tr=>tr.classList.toggle("cur",tr.dataset.k===refKey(v)));
+}
+function refKey(v){const op=bits(v.ins,6,0),f3=bits(v.ins,14,12),f7=bits(v.ins,31,25);return v.c.cls==="nop"?"":`${op}-${f3}-${v.c.cls==="R"?f7:""}`;}
+
+/* ---------------- reference tables ---------------- */
+(function(){
+  const r=(k,n,op,f3,f7,rw,src,imm,res,mw,alu)=>`<tr data-k="${k}"><td>${n}</td><td>${op}</td><td>${f3}</td><td>${f7}</td>${[rw,src,imm,res,mw].map(x=>`<td class="${/1/.test(x)?"one":""}">${x}</td>`).join("")}<td>${alu} <span class="note">${ALUNAME[alu]}</span></td></tr>`;
+  let h=`<thead><tr><th>instr</th><th>opcode</th><th>f3</th><th>f7</th><th>RegW</th><th>ALUSrc</th><th>ImmSrc</th><th>ResSrc</th><th>MemW</th><th>ALUControl</th></tr></thead><tbody>`;
+  const Rn=["add","sll","slt","sltu","xor","srl","or","and"], In=["addi","slli","slti","sltiu","xori","srli / srai","ori","andi"];
+  h+=`<tr class="grp"><td colspan="10">R-type · 0110011</td></tr>`;
+  Rn.forEach((n,i)=>h+=r(`51-${i}-0`,n,"0110011",b2(i,3),"0000000","1","0","00","00","0",b2(i,4)));
+  h+=r(`51-0-32`,"sub","0110011","000","0100000","1","0","00","00","0","1000");
+  h+=r(`51-5-32`,"sra","0110011","101","0100000","1","0","00","00","0","1101");
+  h+=`<tr class="grp"><td colspan="10">I-type ALU · 0010011</td></tr>`;
+  In.forEach((n,i)=>h+=r(`19-${i}-`,n,"0010011",b2(i,3),"—","1","1","00","00","0",b2(i,4)));
+  h+=`<tr class="grp"><td colspan="10">Memory and branch</td></tr>`;
+  h+=r(`3-2-`,"lw","0000011","010","—","1","1","00","01","0","0000");
+  h+=r(`35-2-`,"sw","0100011","010","—","0","1","01","00","1","0000");
+  h+=r(`99-0-`,"beq","1100011","000","—","0","0","10","00","0","1000");
+  $("ref").innerHTML=h+"</tbody>";
+  $("aluref").innerHTML=`<thead><tr><th>code</th><th>op</th><th>result</th></tr></thead><tbody>`+
+    [["0000","add","a + b"],["1000","sub","a − b"],["0111","and","a and b"],["0110","or","a or b"],["0100","xor","a xor b"],
+     ["0001","sll","a << b[4:0]"],["0101","srl","a >> b[4:0], logical"],["1101","sra","a >> b[4:0], arithmetic"],
+     ["0010","slt","signed a < b"],["0011","sltu","unsigned a < b"]].map(x=>`<tr><td>${x[0]}</td><td>${x[1]}</td><td>${x[2]}</td></tr>`).join("")+"</tbody>";
+})();
+
+/* ---------------- fit table ---------------- */
+(function(){
+  const F=[["riscvalu","riscvalu",2316,1024,98,"30 Nov"],["alu","alu",685,0,101,"26 Nov"],["ramtests","ramtests",177,128,27,"19 Nov"],
+           ["bit4counter","decoder7segment",14,4,11,"23 Nov"],["riscvpc / datapath","controlBlock",1,0,34,"30 Nov"]];
+  const max=2316;
+  $("fit").innerHTML=`<thead><tr><th>lab</th><th>top-level entity</th><th>logic elements</th><th>registers</th><th>pins (of 360)</th><th>fit date</th></tr></thead><tbody>`+
+    F.map(f=>`<tr><td><code>${f[0]}</code></td><td><code>${f[1]}</code></td><td><div class="bar"><i style="width:${Math.max(.4,f[2]/max*200)}px"></i><span>${f[2].toLocaleString("en-US")}</span></div></td><td class="num">${f[3].toLocaleString("en-US")}</td><td class="num">${f[4]}</td><td>${f[5]}</td></tr>`).join("")+"</tbody>";
+})();
+
+/* ---------------- controls ---------------- */
+let timer=null;
+const stop=()=>{if(timer){clearInterval(timer);timer=null;$("bRun").textContent="Run";}};
+$("bStep").onclick=()=>{stop();step();render();};
+$("bBack").onclick=()=>{stop();back();};
+$("bReset").onclick=()=>{stop();reset();};
+$("bEnd").onclick=()=>{stop();runToHalt();};
+$("bRun").onclick=()=>{
+  if(timer){stop();return;}
+  $("bRun").textContent="Pause";
+  const tick=()=>{step();render();};
+  timer=setInterval(tick,1000/(+$("speed").value));
+};
+$("speed").oninput=()=>{if(timer){stop();$("bRun").click();}};
+$("prog").onchange=e=>{stop();const p=PROGS[e.target.value];load(p.hex,p.labels,p.expect);$("hexIn").value=p.hex.join("\n");};
+$("bLoad").onclick=()=>{stop();
+  const lines=$("hexIn").value.split(/\r?\n/).map(l=>l.replace(/(#|\/\/).*/,"").trim()).filter(l=>/^(0x)?[0-9a-fA-F]{1,8}$/.test(l)).map(l=>l.replace(/^0x/,""));
+  if(!lines.length){$("readout").innerHTML="<b>No valid hex words found.</b> Paste one 32-bit word per line, for example 00100113.";return;}
+  load(lines,{},"custom program");};
+
+load(PROGS.fib.hex,PROGS.fib.labels,PROGS.fib.expect);
+$("hexIn").value=PROGS.fib.hex.join("\n");
+window.__atlas={runToHalt,get S(){return S},load,PROGS,disasm,evalCycle,step};
+})();
+</script>
