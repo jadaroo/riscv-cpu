@@ -1,0 +1,13 @@
+{
+	"folders": [
+		{
+			"name": "riscvpc",
+			"path": "riscvpc"
+		},
+		{
+			"name": "riscvalu",
+			"path": "riscvalu"
+		}
+	],
+	"settings": {}
+}
