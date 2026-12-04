@@ -1,0 +1,10 @@
+{
+    "name": "riscvpc",
+    "targets": {
+        "rtl": {
+            "libraryMapping": {
+                "": "work"
+            }
+        }
+    }
+}
