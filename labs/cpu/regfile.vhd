@@ -2,7 +2,7 @@ library ieee;
 use ieee.std_logic_1164.all;
 use ieee.numeric_std.all;
 
-entity riscv is
+entity regfile is
     port(
         clk : in STD_LOGIC;
         we : in STD_LOGIC;
@@ -13,9 +13,9 @@ entity riscv is
         dout2 : out std_logic_vector(31 downto 0);
         din : in std_logic_vector(31 downto 0)
     );
-end entity riscv;
+end entity regfile;
 
-architecture RTL of riscv is
+architecture RTL of regfile is
     type mem_array is array (31 downto 0) of std_logic_vector(31 downto 0);
     signal mem : mem_array := (
         others => (others => '0')

@@ -2,15 +2,15 @@ library ieee;
 use ieee.std_logic_1164.all;
 use ieee.numeric_std.all;
 
-entity extender is
+entity immextender is
     port(
         instr : in std_logic_vector(31 downto 0);
         imm : out std_logic_vector(31 downto 0);
         immSrc : in std_logic_vector(1 downto 0)
     );
-end entity extender;
+end entity immextender;
 
-architecture RTL of extender is
+architecture RTL of immextender is
 begin
     process(instr, immSrc)
     begin

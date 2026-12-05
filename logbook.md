@@ -2315,3 +2315,648 @@ The waveform after running this program:
 Here the second signal is the register x6 value, so it can be seen how it was to the 6765(20th number of Fibonacci) with the lw in the loop_end. The third signal is the value of first word in the data memory, it can be seen how it was being set, 18th, 19th and 20th values of Fibonacci. So with this results it can be concluded that lw and sw instructions work.
 
 ![](images/screenshot_2026-12-04_16-11-24.png)
+
+
+# Final assignment
+
+First all the b type instructions were added, also the branch flag was added for better handling in control block when deciding on pc Src.
+
+The block with all b type instr that was added to control unit:
+
+```vhdl
+
+when "1100011" => 
+  case instr(14 downto 12) is
+      when "000" => --beq
+          alu_op <= "1000"; 
+          rw <= '0';
+          alu_src <= '0';
+          immSrc <= "10";
+          branch <= '1';
+
+      when "001" => --bne
+          alu_op <= "1000"; 
+          rw <= '0';
+          alu_src <= '0';
+          immSrc <= "10";
+          branch <= '1';
+
+      when "100" => --blt
+          alu_op <= "0010";
+          rw <= '0';
+          alu_src <= '0';
+          immSrc <= "10";
+          branch <= '1';
+
+      when "101" => --bge
+          alu_op <= "0010";
+          rw <= '0';
+          alu_src <= '0';
+          immSrc <= "10";
+          branch <= '1';
+
+      when "110" => --bltu
+          alu_op <= "0011";
+          rw <= '0';
+          alu_src <= '0';
+          immSrc <= "10";
+          branch <= '1';
+
+      when "111" => --bgeu
+          alu_op <= "0011";
+          rw <= '0';
+          alu_src <= '0';
+          immSrc <= "10";
+          branch <= '1';
+    
+      when others => null;
+  end case;
+
+```
+
+The handling for these in control block:
+
+```vhdl
+
+pcSrc <= '1' when branch = '1' and
+        ((
+        zero = '1'  
+        and instr(14 downto 12) = "000") --beq
+
+        or (
+        zero = '0'  
+        and instr(14 downto 12) = "001") --bne
+
+        or (
+        zero = '0'  
+        and instr(14 downto 12) = "100" --blt
+        )
+
+        or(
+        zero = '1'  
+        and instr(14 downto 12) = "101" --bge
+        )
+
+        or(
+        zero = '0'  
+        and instr(14 downto 12) = "110" --bltu
+        )
+
+        or(
+        zero = '1'  
+        and instr(14 downto 12) = "111" --bgeu
+        ))
+    else '0';
+
+```
+
+It was tested via running assembly program.
+
+```asm 
+
+addi x1,  x0, 5
+addi x2,  x0, 3
+addi x3,  x0, -1
+beq  x1, x1, L1
+addi x10, x0, 1
+
+L1:     bne  x1, x2, L2
+        addi x10, x0, 2
+
+L2:     blt  x2, x1, L3
+        addi x10, x0, 3
+
+L3:     bge  x1, x2, L4
+        addi x10, x0, 4
+
+L4:     bltu x1, x3, L5
+        addi x10, x0, 5
+
+L5:     bgeu x3, x1, L6
+        addi x10, x0, 6
+
+L6:     addi x11, x0, 1
+
+done:   beq  x0, x0, done
+
+```
+
+The prove that test passed is the waveform of the pc.
+
+First set up instructions just add 4, then each b instruction adds 8, and in the end l5 instuctions goes to l6 which increments counter by 4, then it loops on done loop, where pc is 64
+
+![](images/screenshot_2026-12-04_18-43-30.png)
+
+# L and S instructions
+
+At this step, sb, sh, lb, lh, lbu and lhu instructions were implemented.
+
+For these the loadextender and storeunit are needed.
+
+Load extender is the extender which takes read data, alu res and func3 to decide on which part of the word from data memory needs to go to reg file data input.
+
+Alu result tells which byte or which half of the word should be taken, and func3 is needed to know which instruction is happening.
+
+```vhdl
+
+library ieee;
+use ieee.std_logic_1164.all;
+use ieee.numeric_std.all;
+
+entity loadextender is
+    port(
+        func3 : in std_logic_vector(2 downto 0);
+        alu_res : in std_logic_vector(31 downto 0);
+        read_data : in std_logic_vector(31 downto 0);
+        data_out : out std_logic_vector(31 downto 0)
+    );
+end entity loadextender;
+
+architecture RTL of loadextender is
+
+begin
+    process(func3, alu_res, read_data)
+    begin
+        data_out <= (others => '0');
+
+        case func3 is
+            when "000" => --lb
+                case alu_res(1 downto 0) is
+                    when "00" =>
+                        data_out <= std_logic_vector(resize(SIGNED(read_data(7 downto 0)), 32));
+                    when "01" =>
+                        data_out <= std_logic_vector(resize(SIGNED(read_data(15 downto 8)), 32));
+                    when "10" =>
+                        data_out <= std_logic_vector(resize(SIGNED(read_data(23 downto 16)), 32));
+                    when "11" =>
+                        data_out <= std_logic_vector(resize(SIGNED(read_data(31 downto 24)), 32));
+                    when others => null;
+                end case;
+
+            when "010" => --lw
+                data_out <= read_data;
+            
+            when "001" => --lh
+                case alu_res(1 downto 0) is
+                    when "00" =>
+                        data_out <= std_logic_vector(resize(SIGNED(read_data(15 downto 0)), 32));
+                    when "10" =>
+                        data_out <= std_logic_vector(resize(SIGNED(read_data(31 downto 16)), 32));
+                    when others => null;
+                end case;
+            
+            when "100" => --lbu
+                case alu_res(1 downto 0) is
+                    when "00" =>
+                        data_out <= std_logic_vector(resize(UNSIGNED(read_data(7 downto 0)), 32));
+                    when "01" =>
+                        data_out <= std_logic_vector(resize(UNSIGNED(read_data(15 downto 8)), 32));
+                    when "10" =>
+                        data_out <= std_logic_vector(resize(UNSIGNED(read_data(23 downto 16)), 32));
+                    when "11" =>
+                        data_out <= std_logic_vector(resize(UNSIGNED(read_data(31 downto 24)), 32));
+                    when others => null;
+                end case;
+
+            when "101" => --lhu
+                case alu_res(1 downto 0) is
+                    when "00" =>
+                        data_out <= std_logic_vector(resize(UNSIGNED(read_data(15 downto 0)), 32));
+                    when "10" =>
+                        data_out <= std_logic_vector(resize(UNSIGNED(read_data(31 downto 16)), 32));
+                    when others => null;
+                end case;
+            
+            when others => null;
+        end case;
+    end process;
+end architecture RTL;
+
+```
+
+For the store unit things are a bit more complicated, since the system starts to need byte enabled, to be able to store not the whole word, but parts of it.
+
+```vhdl
+
+library ieee;
+use ieee.std_logic_1164.all;
+use ieee.numeric_std.all;
+
+entity storeunit is
+    port(
+        wd : in std_logic_vector(31 downto 0);
+        alu_res : in std_logic_vector(31 downto 0);
+        func3 : in std_logic_vector(2 downto 0);
+        data_out : out std_logic_vector(31 downto 0);
+        byte_en : out STD_LOGIC_VECTOR(3 downto 0)
+    );
+end entity storeunit;
+
+architecture RTL of storeunit is
+begin
+    process(wd, alu_res, func3)
+        begin
+            data_out <= (others => '0');
+            byte_en <= (others => '0');
+
+        case func3 is
+            when "000" => --sb
+                case alu_res(1 downto 0) is
+                    when "00" =>
+                        data_out(7 downto 0) <= wd(7 downto 0);
+                        byte_en(0) <= '1';
+                    when "01" =>
+                        data_out(15 downto 8) <= wd(7 downto 0);
+                        byte_en(1) <= '1';
+                    when "10" =>
+                        data_out(23 downto 16) <= wd(7 downto 0);
+                        byte_en(2) <= '1';
+                    when "11" =>
+                        data_out(31 downto 24) <= wd(7 downto 0);
+                        byte_en(3) <= '1';
+                    when others => null;
+                end case;
+
+            when "010" => --sw
+                data_out <= wd;
+                byte_en <= "1111";
+            
+            when "001" => --sh
+                case alu_res(1 downto 0) is
+                    when "00" =>
+                        data_out(15 downto 0) <= wd(15 downto 0);
+                        byte_en <= "0011";
+                    when "10" =>
+                        data_out(31 downto 16) <= wd(15 downto 0);
+                        byte_en <= "1100";
+                    when others => null;
+                end case;
+            
+            when others => null;
+        end case;  
+    end process;  
+end architecture RTL;
+ 
+```
+
+So, the byte enabled has to go to data memory. Now the loop goes trought the byte enabled vector and changes bytes which are set to 1, it takes corresponding byte from the input data.
+
+```vhdl
+
+library IEEE; 
+use IEEE.STD_LOGIC_1164.all;
+use IEEE.NUMERIC_STD.all;
+use ieee.std_logic_textio.all;
+use std.textio.all;
+
+entity datamemory is
+    port(
+        clk : in std_logic;
+        we : in STD_LOGIC;
+        adr : in STD_LOGIC_VECTOR(31 downto 0);
+        write_data : in STD_LOGIC_VECTOR(31 downto 0);
+        read_data : out std_logic_vector(31 downto 0);
+        byte_en : in std_logic_vector(3 downto 0)
+    );
+end entity datamemory;
+
+architecture RTL of datamemory is
+    type mem_array is array (63 downto 0) of STD_LOGIC_VECTOR(31 downto 0);
+    signal mem : mem_array := (others => (others => '0'));
+begin
+    process(clk)
+    begin
+        if rising_edge(clk) then
+            if we = '1' then
+                for i in 3 downto 0 loop
+                    if byte_en(i) = '1' then
+                        mem(TO_INTEGER(UNSIGNED(adr(7 downto 2))))((i * 8 + 7) downto (i * 8)) <= write_data((i * 8 + 7) downto (i * 8));
+                    end if;
+                end loop;
+            end if;
+        end if;
+    end process;
+
+    read_data <= mem(TO_INTEGER(UNSIGNED(adr(7 downto 2))));
+end architecture RTL;
+
+```
+
+Also, the project needed refactoring since it became bigger.
+
+For the encapsulation purpose and better architecture, the controlBlock was removed, instead the datapath, core and top cpu entities were created.
+
+The biggest one is datapath, it holds all the logic without contoller unit and memory.
+
+```vhdl
+
+library ieee;
+use ieee.std_logic_1164.all;
+use ieee.numeric_std.all;
+
+entity datapath is
+    port(
+        clk : in std_logic;
+        instr : in std_logic_vector(31 downto 0);
+        alu_control : in std_logic_vector(3 downto 0);
+        immSrc : in std_logic_vector(1 downto 0);
+        zero : out STD_LOGIC;
+        alu_src : in STD_LOGIC;
+        alu_res : out std_logic_vector(31 downto 0);
+        write_data : out std_logic_vector(31 downto 0);
+        byte_en : out std_logic_vector(3 downto 0);
+        datamemory_out : in std_logic_vector(31 downto 0);
+        res_src : in std_logic_vector(1 downto 0);
+        pc : out std_logic_vector(31 downto 0);
+        pcSrc : in std_logic;
+        pc_rst : in STD_LOGIC;
+        regfile_we : in std_logic
+    );
+end entity datapath;
+
+architecture RTL of datapath is
+    signal dout1   : std_logic_vector(31 downto 0);
+    signal dout2   : std_logic_vector(31 downto 0);
+    signal res_src_out    : std_logic_vector(31 downto 0);
+
+    signal alu_mux_out       : std_logic_vector(31 downto 0);
+
+    signal imm     : std_logic_vector(31 downto 0);
+    signal data_out : std_logic_vector(31 downto 0);
+
+    signal pc_datapath : STD_LOGIC_VECTOR(31 downto 0);
+    signal pcp4 : std_logic_vector(31 downto 0);
+    signal pcTarget : std_logic_vector(31 downto 0);
+    signal pcNext : std_logic_vector(31 downto 0);
+
+    signal alu_out : std_logic_vector(31 downto 0);
+begin
+    regfile_inst : entity work.regfile
+        port map(
+            clk     => clk,
+            we      => regfile_we,
+            adr_re1 => instr(19 downto 15),
+            adr_re2 => instr(24 downto 20),
+            adr_we  => instr(11 downto 7),
+            dout1   => dout1,
+            dout2   => dout2,
+            din     => res_src_out
+        );
+    
+    alusrcmux_inst : entity work.alusrcmux
+        port map(
+            r       => dout2,
+            i       => imm,
+            alu_src => alu_src,
+            b       => alu_mux_out
+        );
+    
+    alu_inst : entity work.alu
+        port map(
+            a           => dout1,
+            b           => alu_mux_out,
+            alu_control => alu_control,
+            z           => zero,
+            res         => alu_out
+        );
+    
+    extender_inst : entity work.immextender
+        port map(
+            instr  => instr,
+            imm    => imm,
+            immSrc => immSrc
+        );
+    
+    storeunit_inst : entity work.storeunit
+        port map(
+            wd       => dout2,
+            alu_res  => alu_out,
+            func3    => instr(14 downto 12),
+            data_out => write_data,
+            byte_en  => byte_en
+        );
+    
+    loadextender_inst : entity work.loadextender
+        port map(
+            func3     => instr(14 downto 12),
+            alu_res   => alu_out,
+            read_data => datamemory_out,
+            data_out  => data_out
+        );
+
+    pcplus4_inst : entity work.pcplus4
+        port map(
+            pc   => pc_datapath,
+            pcp4 => pcp4
+        );
+    
+    pctarget_inst : entity work.pctarget
+        port map(
+            pc       => pc_datapath,
+            immExt   => imm,
+            pcTarget => pcTarget
+        );
+    
+    pcnext_inst : entity work.pcnext
+        port map(
+            pcTarget => pcTarget,
+            pcplus4  => pcp4,
+            pcSrc    => pcSrc,
+            pcNext   => pcNext
+        );
+    
+    pc_inst : entity work.pc
+        port map(
+            clk     => clk,
+            pc_next => pcNext,
+            pc_out  => pc_datapath,
+            rst     => pc_rst
+        );
+    
+
+    ressrcmux_inst : entity work.ressrcmux
+        port map(
+            res_src => res_src,
+            alu_res => alu_out,
+            rd      => data_out,
+            pc4     => pcp4,
+            wd      => res_src_out
+        );
+    
+    alu_res <= alu_out;
+    pc <= pc_datapath;
+
+end architecture RTL;
+
+```
+
+The core entity connects it with the controller unit.
+
+```vhdl
+
+library ieee;
+use ieee.std_logic_1164.all;
+use ieee.numeric_std.all;
+
+entity core is
+    port(
+        instr : in std_logic_vector(31 downto 0);
+        clk : in std_logic;
+        alu_res : out std_logic_vector(31 downto 0);
+        wd : out std_logic_vector(31 downto 0);
+        byte_en : out std_logic_vector(3 downto 0);
+        datamemory_out : in std_logic_vector(31 downto 0);
+        pc : out std_logic_vector(31 downto 0);
+        pc_rst : in STD_LOGIC;
+        mw : out STD_LOGIC
+    );
+end entity core;
+
+architecture RTL of core is
+    signal rw : STD_LOGIC;
+    signal alu_op : std_logic_vector(3 downto 0);
+    signal alu_src : STD_LOGIC;
+    signal imm_src : STD_LOGIC_VECTOR(1 downto 0);
+    signal res_src : STD_LOGIC_VECTOR(1 downto 0);
+    signal pcSrc : STD_LOGIC;
+    signal zero : STD_LOGIC;
+begin
+    controller_inst : entity work.controller
+        port map(
+            instr     => instr,
+            zero      => zero,
+            rw        => rw,
+            alu_op    => alu_op,
+            alu_src   => alu_src,
+            immSrc    => imm_src,
+            res_src   => res_src,
+            mem_write => mw,
+            pcSrc     => pcSrc
+        );
+
+    datapath_inst : entity work.datapath
+        port map(
+            clk            => clk,
+            instr          => instr,
+            alu_control    => alu_op,
+            immSrc         => imm_src,
+            zero           => zero,
+            alu_src        => alu_src,
+            alu_res        => alu_res,
+            write_data     => wd,
+            byte_en        => byte_en,
+            datamemory_out => datamemory_out,
+            res_src        => res_src,
+            pc             => pc,
+            pcSrc          => pcSrc,
+            pc_rst         => pc_rst,
+            regfile_we     => rw
+        );
+end architecture RTL;
+
+```
+
+And top entity cpu which connects it with memory for instructions and data. It only takes rst and clk as inputs.
+
+```vhdl
+
+library ieee;
+use ieee.std_logic_1164.all;
+use ieee.numeric_std.all;
+
+entity cpu is
+    port(
+        clk : in std_logic;
+        rst : in std_logic
+    );
+end entity cpu;
+
+architecture RTL of cpu is
+    signal instr : std_logic_vector(31 downto 0);
+    signal pc : std_logic_vector(31 downto 0);
+    signal mem_write : STD_LOGIC;
+    signal alu_res : std_logic_vector(31 downto 0);
+    signal datamemory_in : std_logic_vector(31 downto 0);
+    signal datamemory_out : std_logic_vector(31 downto 0);
+    signal byte_en : std_logic_vector(3 downto 0);
+begin
+    instr_memory_inst : entity work.instr_memory
+        port map(
+            adr       => pc,
+            instr_out => instr
+        );
+
+    datamemory_inst : entity work.datamemory
+        port map(
+            clk        => clk,
+            we         => mem_write,
+            adr        => alu_res,
+            write_data => datamemory_in,
+            read_data  => datamemory_out,
+            byte_en    => byte_en
+        );
+
+    core_inst : entity work.core
+        port map(
+            instr          => instr,
+            clk            => clk,
+            alu_res        => alu_res,
+            wd             => datamemory_in,
+            byte_en        => byte_en,
+            datamemory_out => datamemory_out,
+            pc             => pc,
+            pc_rst         => rst,
+            mw             => mem_write
+        );
+    
+end architecture RTL;
+
+```
+
+It was tested with assembly program. Just previous Fibonacci, but now first store the values and then load them and check memory and registers on the waveform.
+
+```asm
+
+.global _start
+
+.text
+
+_start:
+addi x1, x0, 0
+addi x2, x0, 1
+addi x3, x0, 20
+addi x4, x0, 0
+addi x5, x0, 1
+
+loop_start:
+add x4, x1, x2
+add x1, x2, x0
+add x2, x4, x0
+addi x5, x5, 1
+sw x2, 2(x0)
+sh x2, 6(x0)
+sb x2, 10(x0)
+beq x5, x3, loop_end
+beq x0, x0, loop_start
+
+loop_end:
+lw x6, 2(x0) 
+lh x7, 6(x0)
+lb x8, 10(x0)
+lhu x9, 6(x0)
+lbu x10, 10(x0)
+
+beq x6, x6, loop_end
+
+```
+
+Here it can be seen, how the values are stored and loaded. 
+
+- mem[0] is the sw x2, 2(x0) it just set with 20th fibonacci number
+- mem[1] is the sh x2, 6(x0) it takes lower half of x2 and put in the upper half of word 1
+- mem[2] is the sb x2, 10(x0) it takes first byte of x2 and puts it in second byte of mem[2], since 10 is 0b1010
+- mem[6] is lw x6, 2(x0) it loads word 1 to x6
+- mem[7] is lh x7, 6(x0) it loads upper half of word one, since 6 is 0b0110
+- mem[8] is lb x8, 10(x0) it loads byte 2 of the word 2 in the x8
+
+![](images/screenshot_2026-12-05_19-36-37.png)

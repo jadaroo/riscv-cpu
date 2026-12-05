@@ -3,7 +3,8 @@
     "targets": {
         "rtl": {
             "libraryMapping": {
-                "": "work"
+                "": "work",
+                "controlBlock.vhd": []
             }
         }
     }

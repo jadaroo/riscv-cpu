@@ -10,7 +10,8 @@ entity controlUnit is
         alu_src : out std_logic;
         immSrc : out STD_LOGIC_VECTOR(1 downto 0);
         res_src : out STD_LOGIC_VECTOR(1 downto 0);
-        mem_write : out STD_LOGIC
+        mem_write : out STD_LOGIC;
+        branch : out std_logic
     );
 end entity controlUnit;
 
@@ -25,6 +26,7 @@ begin
             immSrc <= "00";
             res_src <= "00";
             mem_write <= '0';
+            branch <= '0';
 
             case instr(6 downto 0) is
                 when "0110011" =>
@@ -39,8 +41,7 @@ begin
                                 when "101" => alu_op <= "0101"; rw <= '1'; --srl
                                 when "110" => alu_op <= "0110"; rw <= '1'; --or
                                 when "111" => alu_op <= "0111"; rw <= '1'; --and
-                                when others => 
-                                    rw <= '0';
+                                when others => null;
                             end case;
                 
                         when "0100000" =>
@@ -48,8 +49,7 @@ begin
                                 when "000" => alu_op <= "1000"; rw <= '1'; --sub
                                 when "101" => alu_op <= "1101"; rw <= '1'; --sra
 
-                                when others => 
-                                    rw <= '0';
+                                when others => null;
                             end case;
 
                         when others =>  
@@ -58,70 +58,104 @@ begin
                 
                 when "0010011" =>
                     case instr(14 downto 12) is
-                        when "000" => alu_op <= "0000"; rw <= '1'; alu_src <= '1'; --add
+                        when "000" => alu_op <= "0000"; rw <= '1'; alu_src <= '1'; --addi
                         when "001" => 
                             if instr(31 downto 25) = "0000000" then
-                                alu_op <= "0001";
+                                alu_op <= "0001"; --slli
                                 rw <= '1';
                                 alu_src <= '1';
                             end if;
-                        when "010" => alu_op <= "0010"; rw <= '1'; alu_src <= '1'; --slt
-                        when "011" => alu_op <= "0011"; rw <= '1'; alu_src <= '1'; --sltu
+                        when "010" => alu_op <= "0010"; rw <= '1'; alu_src <= '1'; --slti
+                        when "011" => alu_op <= "0011"; rw <= '1'; alu_src <= '1'; --sltiu
                         when "100" => alu_op <= "0100"; rw <= '1'; alu_src <= '1'; --xori
                         when "101" => 
                             case instr(31 downto 25) is
                                 when "0000000" =>
-                                    alu_op <= "0101";
+                                    alu_op <= "0101"; --srli
                                     rw <= '1';
                                 when "0100000" =>
-                                    alu_op <= "1101";
+                                    alu_op <= "1101"; --srai
                                     rw <= '1';
                                     alu_src <= '1';
                                 when others => null;
                             end case;
-                        when "110" => alu_op <= "0110"; rw <= '1'; alu_src <= '1'; --or
-                        when "111" => alu_op <= "0111"; rw <= '1'; alu_src <= '1'; --and
-                        when others => 
-                            rw <= '0';
+                        when "110" => alu_op <= "0110"; rw <= '1'; alu_src <= '1'; --ori
+                        when "111" => alu_op <= "0111"; rw <= '1'; alu_src <= '1'; --andi
+                        when others => null;
                         end case;
 
-                when "1100011" => --beq
+                when "1100011" => 
                     case instr(14 downto 12) is
-                        when "000" => 
+                        when "000" => --beq
                             alu_op <= "1000"; 
                             rw <= '0';
                             alu_src <= '0';
                             immSrc <= "10";
-                        when others =>
+                            branch <= '1';
+
+                        when "001" => --bne
+                            alu_op <= "1000"; 
                             rw <= '0';
-                        end case;
-                    
-                when "0000011" => --lw
+                            alu_src <= '0';
+                            immSrc <= "10";
+                            branch <= '1';
+
+                        when "100" => --blt
+                            alu_op <= "0010";
+                            rw <= '0';
+                            alu_src <= '0';
+                            immSrc <= "10";
+                            branch <= '1';
+
+                        when "101" => --bge
+                            alu_op <= "0010";
+                            rw <= '0';
+                            alu_src <= '0';
+                            immSrc <= "10";
+                            branch <= '1';
+
+                        when "110" => --bltu
+                            alu_op <= "0011";
+                            rw <= '0';
+                            alu_src <= '0';
+                            immSrc <= "10";
+                            branch <= '1';
+
+                        when "111" => --bgeu
+                            alu_op <= "0011";
+                            rw <= '0';
+                            alu_src <= '0';
+                            immSrc <= "10";
+                            branch <= '1';
+    
+                        when others => null;
+                    end case;
+                        
+                when "0000011" => --l
                     case instr(14 downto 12) is
-                        when "010" =>
+                        when "010" | "000" | "001" | "100" | "101" =>
                             alu_op <= "0000";
                             rw <= '1';
                             alu_src <= '1';
                             immSrc <= "00";
-                            res_src <= "01";
-                        when others =>
-                            rw <= '0';
-                        end case;
+                            res_src <= "01";                        
 
-                when "0100011" => --sw
+                        when others => null;
+                        end case;                
+
+
+                when "0100011" => --s
                     case instr(14 downto 12) is
-                        when "010" =>
+                        when "010" | "000" | "001"=>
                             alu_op <= "0000";
                             rw <= '0';
                             alu_src <= '1';
                             immSrc <= "01";
                             mem_write <= '1';
-                        when others =>
-                            rw <= '0';
+                        when others => null;
                         end case;
 
-                when others => 
-                    rw <= '0';
+                when others => null;
             end case;
     end process ;
 end architecture RTL;

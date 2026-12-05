@@ -7,12 +7,10 @@ end entity;
 architecture sim of tb is
     signal clk : std_logic := '0';
     signal rst : std_logic := '1';
-    signal res : std_logic_vector(31 downto 0); 
 begin
-    dut : entity work.controlBlock port map(
-        clk => clk, 
-        rst => rst,
-        res => res
+    dut : entity work.cpu port map(
+        clk => clk,
+        rst => rst
     );
 
     clk <= not clk after 5 ns; 

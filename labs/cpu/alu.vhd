@@ -25,7 +25,7 @@ begin
             when "0001" => r <= STD_LOGIC_VECTOR(SHIFT_LEFT(UNSIGNED(a), TO_INTEGER(UNSIGNED(b(4 downto 0)))));
             when "0101" => r <= STD_LOGIC_VECTOR(SHIFT_RIGHT(UNSIGNED(a), TO_INTEGER(UNSIGNED(b(4 downto 0)))));
             when "1101" => r <= STD_LOGIC_VECTOR(SHIFT_RIGHT(SIGNED(a), TO_INTEGER(UNSIGNED(b(4 downto 0)))));
-            when "0011" => 
+            when "0011" =>
                 if UNSIGNED(a) < UNSIGNED(b) then
                     r <= STD_LOGIC_VECTOR(TO_UNSIGNED(1, 32));
                 else
