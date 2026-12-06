@@ -11,7 +11,8 @@ entity controlUnit is
         immSrc : out STD_LOGIC_VECTOR(1 downto 0);
         res_src : out STD_LOGIC_VECTOR(1 downto 0);
         mem_write : out STD_LOGIC;
-        branch : out std_logic
+        branch : out std_logic;
+        jalr_src : out std_logic
     );
 end entity controlUnit;
 
@@ -27,6 +28,7 @@ begin
             res_src <= "00";
             mem_write <= '0';
             branch <= '0';
+            jalr_src <= '0';
 
             case instr(6 downto 0) is
                 when "0110011" =>
@@ -81,6 +83,7 @@ begin
                             end case;
                         when "110" => alu_op <= "0110"; rw <= '1'; alu_src <= '1'; --ori
                         when "111" => alu_op <= "0111"; rw <= '1'; alu_src <= '1'; --andi
+
                         when others => null;
                         end case;
 
@@ -155,6 +158,30 @@ begin
                         when others => null;
                         end case;
 
+                when "1101111" => --jal
+                    alu_op <= "0000";
+                    rw <= '1';
+                    alu_src <= '1';
+                    immSrc <= "11";
+                    mem_write <= '0';
+                    branch <= '1';
+                    res_src <= "10";
+
+                when "1100111" => --jalr
+                    case instr(14 downto 12) is
+                        when "000" =>
+                            alu_op <= "0000";
+                            rw <= '1';
+                            alu_src <= '1';
+                            immSrc <= "00";
+                            mem_write <= '0';
+                            branch <= '1';
+                            res_src <= "10";
+                            jalr_src <= '1';
+
+                        when others => null;
+                    end case;
+                
                 when others => null;
             end case;
     end process ;

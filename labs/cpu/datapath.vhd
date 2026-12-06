@@ -18,7 +18,8 @@ entity datapath is
         pc : out std_logic_vector(31 downto 0);
         pcSrc : in std_logic;
         pc_rst : in STD_LOGIC;
-        regfile_we : in std_logic
+        regfile_we : in std_logic;
+        jalr_src : in std_logic
     );
 end entity datapath;
 
@@ -36,6 +37,8 @@ architecture RTL of datapath is
     signal pcp4 : std_logic_vector(31 downto 0);
     signal pcTarget : std_logic_vector(31 downto 0);
     signal pcNext : std_logic_vector(31 downto 0);
+    signal jalr_mux_out : std_logic_vector(31 downto 0);
+    signal jalr_flag : std_logic;
 
     signal alu_out : std_logic_vector(31 downto 0);
 begin
@@ -100,9 +103,10 @@ begin
     
     pctarget_inst : entity work.pctarget
         port map(
-            pc       => pc_datapath,
+            pc       => jalr_mux_out,
             immExt   => imm,
-            pcTarget => pcTarget
+            pcTarget => pcTarget,
+            jalr_flag => jalr_flag
         );
     
     pcnext_inst : entity work.pcnext
@@ -120,7 +124,6 @@ begin
             pc_out  => pc_datapath,
             rst     => pc_rst
         );
-    
 
     ressrcmux_inst : entity work.ressrcmux
         port map(
@@ -130,6 +133,16 @@ begin
             pc4     => pcp4,
             wd      => res_src_out
         );
+
+    jalrmux_inst : entity work.jalrmux
+        port map(
+            pc       => pc_datapath,
+            rd1      => dout1,
+            jalr_src => jalr_src,
+            jalr_flag => jalr_flag,
+            pc_final => jalr_mux_out
+        );
+    
     
     alu_res <= alu_out;
     pc <= pc_datapath;

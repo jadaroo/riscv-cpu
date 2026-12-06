@@ -12,7 +12,8 @@ entity controller is
         immSrc : out STD_LOGIC_VECTOR(1 downto 0);
         res_src : out STD_LOGIC_VECTOR(1 downto 0);
         mem_write : out STD_LOGIC;
-        pcSrc : out std_logic
+        pcSrc : out std_logic;
+        jalr_src : out std_logic
     );
 end entity controller;
 
@@ -28,7 +29,8 @@ begin
             immSrc    => immSrc,
             res_src   => res_src,
             mem_write => mem_write,
-            branch    => branch
+            branch    => branch,
+            jalr_src  => jalr_src
         );
     
         pcSrc <= '1' when branch = '1' and
@@ -58,7 +60,17 @@ begin
         or(
         zero = '1'  
         and instr(14 downto 12) = "111" --bgeu
+        )
+        
+        or(
+        instr(6 downto 0) = "1101111" --jal
+        )
+        
+        or(
+        instr(6 downto 0) = "1100111" --jalr
+        and instr(14 downto 12) = "000"
         ))
+
         else '0';
 
 end architecture RTL;

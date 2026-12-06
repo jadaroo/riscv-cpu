@@ -2960,3 +2960,201 @@ Here it can be seen, how the values are stored and loaded.
 - mem[8] is lb x8, 10(x0) it loads byte 2 of the word 2 in the x8
 
 ![](images/screenshot_2026-12-05_19-36-37.png)
+
+# Implementing jal and jalr
+
+So to implement jal and jalr instructions first the control unit block had to be updated.
+
+This block was added, also new output for the jalr_src appeared, since it is needed for the mux for the pc input in pc target.
+
+```vhdl
+
+when "1101111" => --jal
+  alu_op <= "0000";
+  rw <= '1';
+  alu_src <= '1';
+  immSrc <= "11";
+  mem_write <= '0';
+  branch <= '1';
+  res_src <= "10";
+
+when "1100111" => --jalr
+  case instr(14 downto 12) is
+    when "000" =>
+      alu_op <= "0000";
+      rw <= '1';
+      alu_src <= '1';
+      immSrc <= "00";
+      mem_write <= '0';
+      branch <= '1';
+      res_src <= "10";
+      jalr_src <= '1';
+                            
+```
+
+Also, immextender has to be updated for the format of jal instruction.
+
+Here is the updated version.
+
+```vhdl
+
+library ieee;
+use ieee.std_logic_1164.all;
+use ieee.numeric_std.all;
+
+entity immextender is
+    port(
+        instr : in std_logic_vector(31 downto 0);
+        imm : out std_logic_vector(31 downto 0);
+        immSrc : in std_logic_vector(1 downto 0)
+    );
+end entity immextender;
+
+architecture RTL of immextender is
+begin
+    process(instr, immSrc)
+    begin
+        case immSrc is
+            when "00" => 
+                imm <= STD_LOGIC_VECTOR(resize(SIGNED(instr(31 downto 20)), 32));
+            when "10" =>
+                imm <= STD_LOGIC_VECTOR(resize(SIGNED(instr(31) & instr(7) & instr(30 downto 25) & instr(11 downto 8) & '0'), 32));
+            when "01" => 
+                imm <= STD_LOGIC_VECTOR(resize(SIGNED(instr(31 downto 25) & instr(11 downto 7)), 32));
+            when "11" =>
+                imm <= STD_LOGIC_VECTOR(resize(SIGNED(instr(31) & instr(19 downto 12) & instr(20) & instr(30 downto 21) & '0'), 32));
+            when others =>
+                imm <= (others => '0');
+        end case;
+    end process ;
+    
+end architecture RTL;
+
+```
+
+So now, the next pc has to be calculated in pc target, but the needed pc input should be either pc or rd1, for the jalr instruction. It takes pc, rd1 and jalr_src as input and outputs jalr flag which is needed for the pc target and pc_final, which gives it to pc input.
+
+```vhdl
+
+library ieee;
+use ieee.std_logic_1164.all;
+use ieee.numeric_std.all;
+
+entity jalrmux is
+    port(
+        pc : in std_logic_vector(31 downto 0);
+        rd1 : in std_logic_vector(31 downto 0);
+        jalr_src : in STD_LOGIC;
+        jalr_flag : out std_logic;
+        pc_final : out std_logic_vector(31 downto 0)
+    );
+end entity jalrmux;
+
+architecture RTL of jalrmux is
+begin
+   process(pc, rd1, jalr_src)
+    begin
+        if jalr_src = '0' then
+            jalr_flag <= '0';
+            pc_final <= pc;
+        else
+            jalr_flag <= '1';
+            pc_final <= rd1;
+        end if;
+    end process;
+end architecture RTL;
+
+```
+
+The pc target block also changed, since jalr clears 0 bit.
+
+```vhdl
+
+library ieee;
+use ieee.std_logic_1164.all;
+use ieee.numeric_std.all;
+
+entity pctarget is
+    port(
+        pc : in std_logic_vector(31 downto 0);
+        immExt : in std_logic_vector(31 downto 0);
+        pcTarget : out std_logic_vector(31 downto 0);
+        jalr_flag : in std_logic
+    );
+end entity pctarget;
+
+architecture RTL of pctarget is
+    signal res : std_logic_vector(31 downto 0);
+begin
+    res <= STD_LOGIC_VECTOR(UNSIGNED(pc) + UNSIGNED(immExt));
+
+    process(pc, immExt, jalr_flag, res)
+        begin
+            if jalr_flag = '0' then
+                pcTarget <= res;
+            else
+                pcTarget <= res(31 downto 1) & '0';
+            end if;
+    end process;
+end architecture RTL;
+
+```
+
+Then mux was added to datapath and the block to set pcSrc in controller for jal and jalr.
+
+```vhdl
+
+or(
+instr(6 downto 0) = "1101111" --jal
+)
+
+or(
+instr(6 downto 0) = "1100111" --jalr
+and instr(14 downto 12) = "000"
+))
+
+```
+
+To test jal and jalr the c program was written, the for finding Fibonacci 20th number, but using function to calculate the numbers.
+
+Also it was needed to add assembly code in the beginning, to add stack pointer for the function to work and init it to the last byte address 256 in this project since data memory is 64x32, and then jump to main, and loop after it returns.
+
+```c
+
+__attribute__((naked)) void _start(void) {
+    __asm__("li sp, 256\n"
+            "jal main\n"
+            "1: j 1b");
+}
+
+int calculate_fib(int *a, int *b){
+  return *a + *b;
+}
+
+int main(void){
+  int a = 0;
+  int b = 1;
+  int temp;
+  
+  for(int i = 1; i < 20; i++){
+    temp = a;
+    a = b;
+    b = calculate_fib(&temp, &b);
+  }
+
+  return b;
+}
+
+```
+
+The command that was used for building hex file and disasm.txt
+
+```
+clang --target=riscv32 -march=rv32i -mabi=ilp32 -O1 -fno-inline -S test_c.c -o body.s && sed -E 's/^\s*call\s+/\tjal\t/; /^\s*\.globl/d' body.s > test_c.s && clang --target=riscv32 -march=rv32i -mno-relax -c test_c.s -o test_c.o && llvm-objcopy -O binary -j .text test_c.o test_c.bin && od -An -v -tx4 -w4 test_c.bin | tr -d ' ' > prog.hex && llvm-objdump -d test_c.o > disasm.txt
+```
+
+To check if it worked, the waveform can be checked. The result can be seen by checking 60th index in data memory. Since the sp in the beginning of main is 224, then sw a0, 16(sp) stores it at address 240 and 240 / 4(size of a word) = 60
+
+On the waveform it can seen that 6765(20th number) is stored in memory.
+
+![](images/screenshot_2026-12-06_20-12-07.png)

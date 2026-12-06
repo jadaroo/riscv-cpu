@@ -16,11 +16,13 @@ begin
     begin
         case immSrc is
             when "00" => 
-                imm <= STD_LOGIC_VECTOR(TO_SIGNED(TO_INTEGER(SIGNED(instr(31 downto 20))), 32));
+                imm <= STD_LOGIC_VECTOR(resize(SIGNED(instr(31 downto 20)), 32));
             when "10" =>
-                imm <= STD_LOGIC_VECTOR(TO_SIGNED(TO_INTEGER(SIGNED(instr(31) & instr(7) & instr(30 downto 25) & instr(11 downto 8) & '0')), 32));
+                imm <= STD_LOGIC_VECTOR(resize(SIGNED(instr(31) & instr(7) & instr(30 downto 25) & instr(11 downto 8) & '0'), 32));
             when "01" => 
-                imm <= STD_LOGIC_VECTOR(TO_SIGNED(TO_INTEGER(SIGNED(instr(31 downto 25) & instr(11 downto 7))), 32));
+                imm <= STD_LOGIC_VECTOR(resize(SIGNED(instr(31 downto 25) & instr(11 downto 7)), 32));
+            when "11" =>
+                imm <= STD_LOGIC_VECTOR(resize(SIGNED(instr(31) & instr(19 downto 12) & instr(20) & instr(30 downto 21) & '0'), 32));
             when others =>
                 imm <= (others => '0');
         end case;
