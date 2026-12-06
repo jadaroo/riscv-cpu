@@ -1951,7 +1951,7 @@ beq x0, x0, loop_end
 
 To run this the assembly file needs to be compiled to the hex, where every line is one instruction, to do this following commands were used.
 
-```
+```bash
 clang --target=riscv32 -march=rv32i -mno-relax -c test.s -o test.o
 llvm-objcopy -O binary -j .text test.o test.bin
 od -An -v -tx4 -w4 test.bin | tr -d ' ' > prog.hex
@@ -3149,7 +3149,7 @@ int main(void){
 
 The command that was used for building hex file and disasm.txt
 
-```
+```bash
 clang --target=riscv32 -march=rv32i -mabi=ilp32 -O1 -fno-inline -S test_c.c -o body.s && sed -E 's/^\s*call\s+/\tjal\t/; /^\s*\.globl/d' body.s > test_c.s && clang --target=riscv32 -march=rv32i -mno-relax -c test_c.s -o test_c.o && llvm-objcopy -O binary -j .text test_c.o test_c.bin && od -An -v -tx4 -w4 test_c.bin | tr -d ' ' > prog.hex && llvm-objdump -d test_c.o > disasm.txt
 ```
 
