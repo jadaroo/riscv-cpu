@@ -3160,3 +3160,136 @@ To check if it worked, the waveform can be checked. The result can be seen by ch
 On the waveform it can seen that 6765(20th number) is stored in memory.
 
 ![](images/screenshot_2026-12-06_20-12-07.png)
+
+
+And the RTL viewer from quartus.
+
+![](images/screenshot_2026-12-07_11-34-30.png)
+
+# lui and auipc
+
+In this block lui and auipc instructions were realized.
+
+To start with, the control unit had to be updated to support these instructions.
+
+This block was added. Also, new signal src_a appeared, it is the input for the alu a input, needed to be able to pass the alu result to the resSrcMux, for the lui it is needed to pass a zero to alu, so the alu result becomes imm which will be stored in the rd, for the auipc the pc should go to alu a, to calculate pc + imm which also be stored in rd. 
+
+```vhdl
+
+when "0110111" => --lui
+  alu_op <= "0000";
+  rw <= '1';
+  alu_src <= '1';
+  immSrc <= "100";
+  res_src <= "00";
+  src_a <= "01";
+
+when "0010111" => --auipc
+  alu_op <= "0000";
+  rw <= '1';
+  alu_src <= '1';
+  immSrc <= "100";
+  res_src <= "00";
+  src_a <= "10";
+
+```
+
+Also these instructions have different positions for imm, for them it is 20 bits, instead of 12 or 13.
+
+So, this is updated immextender, the immSrc also had to become bigger to support this type of imm position. The other thing, is that imm for these instructions stored in the msb for the final imm, not lsb like the other instructions, which allows to set msb for the imm.
+
+```vhdl
+
+library ieee;
+use ieee.std_logic_1164.all;
+use ieee.numeric_std.all;
+
+entity immextender is
+    port(
+        instr : in std_logic_vector(31 downto 0);
+        imm : out std_logic_vector(31 downto 0);
+        immSrc : in std_logic_vector(2 downto 0)
+    );
+end entity immextender;
+
+architecture RTL of immextender is
+begin
+    process(instr, immSrc)
+    begin
+        case immSrc is
+            when "000" => 
+                imm <= STD_LOGIC_VECTOR(resize(SIGNED(instr(31 downto 20)), 32));
+            when "010" =>
+                imm <= STD_LOGIC_VECTOR(resize(SIGNED(instr(31) & instr(7) & instr(30 downto 25) & instr(11 downto 8) & '0'), 32));
+            when "001" => 
+                imm <= STD_LOGIC_VECTOR(resize(SIGNED(instr(31 downto 25) & instr(11 downto 7)), 32));
+            when "011" =>
+                imm <= STD_LOGIC_VECTOR(resize(SIGNED(instr(31) & instr(19 downto 12) & instr(20) & instr(30 downto 21) & '0'), 32));
+            when "100" =>
+                imm <= instr(31 downto 12) & "000000000000";
+            when others =>
+                imm <= (others => '0');
+        end case;
+    end process ;
+    
+end architecture RTL;
+
+```
+
+The mux for the a input alu
+
+```vhdl
+
+library ieee;
+use ieee.std_logic_1164.all;
+use ieee.numeric_std.all;
+
+entity auipcmux is
+    port(
+        src_a : in std_logic_vector(1 downto 0);
+        rd1 : in std_logic_vector(31 downto 0);
+        pc_auipc_in : in STD_LOGIC_VECTOR(31 downto 0);
+        final_a : out std_logic_vector(31 downto 0)
+    );
+end entity auipcmux;
+
+architecture RTL of auipcmux is
+begin
+    process(src_a, rd1, pc_auipc_in)
+    begin
+        if src_a = "00" then
+            final_a <= rd1;
+        elsif src_a = "01" then
+            final_a <= (others => '0');
+        elsif src_a = "10" then
+            final_a <= pc_auipc_in;
+        end if;
+    end process;
+end architecture RTL;
+
+```
+
+The mux was added to datapath together with src_a as input, the controller also now outputs src_a, and core connects all these.
+
+The instructions were tested with assembly program.
+
+```asm
+
+.global _start
+
+.text
+
+_start:
+lui x15, 1048575
+auipc x16, 1048575
+
+loop_end:
+beq x6, x6, loop_end
+
+```
+
+The results are visible on the waveform.
+
+The x15 is now 0xFFFFF000 because it moved 0xFFFFF to the msbs, and x16 is 0xFFFFF004 because it made PC(4) + 0xFFFFF000
+
+![](images/screenshot_2026-12-07_16-30-46.png)

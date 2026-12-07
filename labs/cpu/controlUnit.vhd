@@ -8,11 +8,12 @@ entity controlUnit is
         rw : out std_logic;
         alu_op : out std_logic_vector(3 downto 0);
         alu_src : out std_logic;
-        immSrc : out STD_LOGIC_VECTOR(1 downto 0);
+        immSrc : out STD_LOGIC_VECTOR(2 downto 0);
         res_src : out STD_LOGIC_VECTOR(1 downto 0);
         mem_write : out STD_LOGIC;
         branch : out std_logic;
-        jalr_src : out std_logic
+        jalr_src : out std_logic;
+        src_a : out std_logic_vector(1 downto 0)
     );
 end entity controlUnit;
 
@@ -24,11 +25,12 @@ begin
             alu_op <= "0000";
             rw <= '0';
             alu_src <= '0';
-            immSrc <= "00";
+            immSrc <= "000";
             res_src <= "00";
             mem_write <= '0';
             branch <= '0';
             jalr_src <= '0';
+            src_a <= "00";
 
             case instr(6 downto 0) is
                 when "0110011" =>
@@ -91,44 +93,32 @@ begin
                     case instr(14 downto 12) is
                         when "000" => --beq
                             alu_op <= "1000"; 
-                            rw <= '0';
-                            alu_src <= '0';
-                            immSrc <= "10";
+                            immSrc <= "010";
                             branch <= '1';
 
                         when "001" => --bne
                             alu_op <= "1000"; 
-                            rw <= '0';
-                            alu_src <= '0';
-                            immSrc <= "10";
+                            immSrc <= "010";
                             branch <= '1';
 
                         when "100" => --blt
                             alu_op <= "0010";
-                            rw <= '0';
-                            alu_src <= '0';
-                            immSrc <= "10";
+                            immSrc <= "010";
                             branch <= '1';
 
                         when "101" => --bge
                             alu_op <= "0010";
-                            rw <= '0';
-                            alu_src <= '0';
-                            immSrc <= "10";
+                            immSrc <= "010";
                             branch <= '1';
 
                         when "110" => --bltu
                             alu_op <= "0011";
-                            rw <= '0';
-                            alu_src <= '0';
-                            immSrc <= "10";
+                            immSrc <= "010";
                             branch <= '1';
 
                         when "111" => --bgeu
                             alu_op <= "0011";
-                            rw <= '0';
-                            alu_src <= '0';
-                            immSrc <= "10";
+                            immSrc <= "010";
                             branch <= '1';
     
                         when others => null;
@@ -140,7 +130,7 @@ begin
                             alu_op <= "0000";
                             rw <= '1';
                             alu_src <= '1';
-                            immSrc <= "00";
+                            immSrc <= "000";
                             res_src <= "01";                        
 
                         when others => null;
@@ -151,9 +141,8 @@ begin
                     case instr(14 downto 12) is
                         when "010" | "000" | "001"=>
                             alu_op <= "0000";
-                            rw <= '0';
                             alu_src <= '1';
-                            immSrc <= "01";
+                            immSrc <= "001";
                             mem_write <= '1';
                         when others => null;
                         end case;
@@ -162,8 +151,7 @@ begin
                     alu_op <= "0000";
                     rw <= '1';
                     alu_src <= '1';
-                    immSrc <= "11";
-                    mem_write <= '0';
+                    immSrc <= "011";
                     branch <= '1';
                     res_src <= "10";
 
@@ -173,14 +161,29 @@ begin
                             alu_op <= "0000";
                             rw <= '1';
                             alu_src <= '1';
-                            immSrc <= "00";
-                            mem_write <= '0';
+                            immSrc <= "000";
                             branch <= '1';
                             res_src <= "10";
                             jalr_src <= '1';
 
                         when others => null;
                     end case;
+                
+                when "0110111" => --lui
+                    alu_op <= "0000";
+                    rw <= '1';
+                    alu_src <= '1';
+                    immSrc <= "100";
+                    res_src <= "00";
+                    src_a <= "01";
+
+                when "0010111" => --auipc
+                    alu_op <= "0000";
+                    rw <= '1';
+                    alu_src <= '1';
+                    immSrc <= "100";
+                    res_src <= "00";
+                    src_a <= "10";
                 
                 when others => null;
             end case;

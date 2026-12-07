@@ -9,11 +9,12 @@ entity controller is
         rw : out std_logic;
         alu_op : out std_logic_vector(3 downto 0);
         alu_src : out std_logic;
-        immSrc : out STD_LOGIC_VECTOR(1 downto 0);
+        immSrc : out STD_LOGIC_VECTOR(2 downto 0);
         res_src : out STD_LOGIC_VECTOR(1 downto 0);
         mem_write : out STD_LOGIC;
         pcSrc : out std_logic;
-        jalr_src : out std_logic
+        jalr_src : out std_logic;
+        src_a : out std_logic_vector(1 downto 0)
     );
 end entity controller;
 
@@ -30,7 +31,8 @@ begin
             res_src   => res_src,
             mem_write => mem_write,
             branch    => branch,
-            jalr_src  => jalr_src
+            jalr_src  => jalr_src,
+            src_a     => src_a
         );
     
         pcSrc <= '1' when branch = '1' and

@@ -20,11 +20,12 @@ architecture RTL of core is
     signal rw : STD_LOGIC;
     signal alu_op : std_logic_vector(3 downto 0);
     signal alu_src : STD_LOGIC;
-    signal imm_src : STD_LOGIC_VECTOR(1 downto 0);
+    signal imm_src : STD_LOGIC_VECTOR(2 downto 0);
     signal res_src : STD_LOGIC_VECTOR(1 downto 0);
     signal pcSrc : STD_LOGIC;
     signal zero : STD_LOGIC;
     signal jalr_src : std_logic;
+    signal src_a : STD_LOGIC_VECTOR(1 downto 0);
 begin
     controller_inst : entity work.controller
         port map(
@@ -37,7 +38,8 @@ begin
             res_src   => res_src,
             mem_write => mw,
             pcSrc     => pcSrc,
-            jalr_src  => jalr_src
+            jalr_src  => jalr_src,
+            src_a     => src_a
         );
 
     datapath_inst : entity work.datapath
@@ -57,6 +59,7 @@ begin
             pcSrc          => pcSrc,
             pc_rst         => pc_rst,
             regfile_we     => rw,
-            jalr_src       => jalr_src
+            jalr_src       => jalr_src,
+            src_a          => src_a
         );
 end architecture RTL;
