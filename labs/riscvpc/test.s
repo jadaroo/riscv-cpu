@@ -5,7 +5,7 @@
 _start:
 addi x1, x0, 0
 addi x2, x0, 1
-addi x3, x0, 20
+addi x3, x0, 100
 addi x4, x0, 0
 addi x5, x0, 1
 
@@ -19,5 +19,3 @@ beq x0, x0, loop_start
 
 loop_end:
 beq x0, x0, loop_end
-
-# expect: x4=6765

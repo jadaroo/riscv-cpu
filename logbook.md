@@ -1921,7 +1921,7 @@ end architecture;
 
 Finally, to test that all this architecture is correct, the assembly program was written, the Fibonacci as the example.
 
-The starting values are stored in x1 and x2, they are 0 and 1 at the start. The register for calculating their sum is x4. The register to store maximum count to check loop condition is x3, the counter is x5. The counter should go till 20 to get 20th value as asked in the brightspace. Loop is just adding x1 and x2 and store in the x4, then the x1 should store x2 and x2 should store new value x4. Then the counter increments, the beq instructions to check if loop ended , the condition is that counter equals to its maximum(20 in this case), then beq x0, x0, loop_start is always true, so it's looping, the loop end needed for hanging after the loop ended.
+The starting values are stored in x1 and x2, they are 0 and 1 at the start. The register for calculating their sum is x4. The register to store maximum count to check loop condition is x3, the counter is x5. The counter should go till 100 to get 100th value as asked in the brightspace. Loop is just adding x1 and x2 and store in the x4, then the x1 should store x2 and x2 should store new value x4. Then the counter increments, the beq instructions to check if loop ended , the condition is that counter equals to its maximum(100 in this case), then beq x0, x0, loop_start is always true, so it's looping, the loop end needed for hanging after the loop ended.
 
 ```riscv
 
@@ -1932,7 +1932,7 @@ The starting values are stored in x1 and x2, they are 0 and 1 at the start. The 
 _start:
 addi x1, x0, 0
 addi x2, x0, 1
-addi x3, x0, 20
+addi x3, x0, 100
 addi x4, x0, 0
 addi x5, x0, 1
 
@@ -1959,14 +1959,16 @@ od -An -v -tx4 -w4 test.bin | tr -d ' ' > prog.hex
 
 Then the testbench can be tested with ghdl. The waveform should be used to verify the result is correct.
 
-![](images/screenshot_2026-11-29_18-32-45.png)
+Also, the 100th number of Fibonacci sequence is 354,224,848,179,261,915,075. This number overflows the register, because it is 32 bits, its maximum is 4,294,967,296. So in the end 3,314,859,971 stored in the register.
+
+![](images/screenshot_2026-12-07_11-25-06.png)
 
 So, the waveform shows that everything is correct.
 
 - add x4, x1, x2 the first 0x00001A6D is the 20th value 6765
-- add x1, x2, x0 stores 19th in the x1
-- add x2, x4, x0 stores 20th value in the x2
-- addi x5, x5, 1 increments the counter, it becomes 20 and the 0x00000014
+- add x1, x2, x0 stores 99th in the x1
+- add x2, x4, x0 stores 100th value in the x2
+- addi x5, x5, 1 increments the counter, it becomes 100 and the 0x00000064
 - beq x5, x3, loop_end checks if equal, gives true then goes to loop end
 - beq x0, x0, loop_start
 
