@@ -1,5 +1,5 @@
 {
-    "name": "alu",
+    "name": "cpu",
     "targets": {
         "rtl": {
             "libraryMapping": {

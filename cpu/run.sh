@@ -1,10 +1,13 @@
 #!/usr/bin/env bash
 # Assemble a RISC-V program, run it on the datapath in GHDL and print the result.
 #
-#   ./run.sh                 # runs test.s
-#   ./run.sh other.s         # runs another program
-#   ./run.sh -w              # also writes wave.ghw   (gtkwave wave.ghw)
-#   CYCLES=50000 ./run.sh    # run longer (default 10000 cycles)
+#   cpu/run.sh                         # runs cpu/programs/test.s
+#   cpu/run.sh cpu/programs/other.s    # runs another program
+#   cpu/run.sh -w                      # also writes cpu/wave.ghw   (gtkwave cpu/wave.ghw)
+#   CYCLES=50000 cpu/run.sh            # run longer (default 10000 cycles)
+#
+# Program paths may be given relative to where you are or to cpu/
+# (so "programs/other.s" also works).
 #
 # The testbench runs the program for CYCLES clock cycles, then prints
 # the registers.
@@ -15,13 +18,18 @@
 # Exit code 0 = all expectations met, 1 = otherwise.
 #
 # Needs clang + llvm-objcopy (RISC-V target) and ghdl.
-# Writes prog.hex (read by instr_memory.vhd); build files go to sim_build/.
+# Writes cpu/prog.hex (read by src/instr_memory.vhd as "../prog.hex", which
+# works both from cpu/quartus/ and from cpu/sim_build/, where GHDL runs).
+# Build files go to cpu/sim_build/.
 set -euo pipefail
-cd "$(dirname "${BASH_SOURCE[0]}")"
 
 wave=0
 if [[ ${1:-} == -w ]]; then wave=1; shift; fi
-src=${1:-test.s}
+src=${1:-programs/test.s}
+name=$src  # as typed, for messages
+# accept a path relative to the current folder: make it absolute before cd
+[[ -f $src ]] && src="$(cd "$(dirname "$src")" && pwd)/$(basename "$src")"
+cd "$(dirname "${BASH_SOURCE[0]}")"
 [[ -f $src ]] || { echo "error: no such file: $src" >&2; exit 1; }
 
 red=$'\e[31m' grn=$'\e[32m' dim=$'\e[2m' off=$'\e[0m'
@@ -31,26 +39,31 @@ red=$'\e[31m' grn=$'\e[32m' dim=$'\e[2m' off=$'\e[0m'
 mkdir -p sim_build
 clang --target=riscv32 -march=rv32i -mno-relax -c "$src" -o sim_build/prog.o
 llvm-objcopy -O binary -j .text sim_build/prog.o sim_build/prog.bin
-od -An -v -tx4 -w4 sim_build/prog.bin | tr -d ' ' > prog.hex
+od -An -v -tx4 sim_build/prog.bin | tr -s ' ' '\n' | sed '/^$/d' > prog.hex
 llvm-objdump -d -M no-aliases sim_build/prog.o > sim_build/disasm.txt 2>/dev/null || true
 
 n=$(wc -l < prog.hex)
-rom=$(sed -nE 's/.*array \(([0-9]+) downto 0\).*/\1/p' instr_memory.vhd | head -1)
+rom=$(sed -nE 's/.*array \(([0-9]+) downto 0\).*/\1/p' src/instr_memory.vhd | head -1)
 rom=$((rom + 1))
-echo "assembled  $src: $n instructions (instruction memory holds $rom)"
+echo "assembled  $name: $n instructions (instruction memory holds $rom)"
 if ((n > rom)); then
-    echo "${red}error: program does not fit; enlarge mem_array in instr_memory.vhd${off}" >&2
+    echo "${red}error: program does not fit; enlarge mem_array in src/instr_memory.vhd${off}" >&2
     exit 1
 fi
 
 # ---- 2. simulate ---------------------------------------------------------
+# GHDL runs inside sim_build/ so "../prog.hex" finds cpu/prog.hex and any
+# object files / executables it writes stay out of the repo.
 rm -rf sim_build/work && mkdir -p sim_build/work
-ghdl -i --std=08 -Wno-hide --workdir=sim_build/work ./*.vhd
-ghdl -m --std=08 -Wno-hide --workdir=sim_build/work tb_report > /dev/null
+cd sim_build
+ghdl -i --std=08 -Wno-hide --workdir=work ../src/*.vhd ../tb/*.vhd
+ghdl -m --std=08 -Wno-hide --workdir=work tb_report > /dev/null
 
 run_args=(-gCYCLES="${CYCLES:-10000}")
-((wave)) && run_args+=(--wave=wave.ghw)
-if ! out=$(ghdl -r --std=08 --workdir=sim_build/work tb_report "${run_args[@]}" 2>&1); then
+((wave)) && run_args+=(--wave=../wave.ghw)
+out=$(ghdl -r --std=08 --workdir=work tb_report "${run_args[@]}" 2>&1) && sim_ok=1 || sim_ok=0
+cd ..
+if ((!sim_ok)); then
     grep -v 'metavalue detected' <<< "$out"
     echo "${red}simulation failed${off}"
     exit 1
@@ -66,7 +79,7 @@ while read -r _ i h; do reg[i]=$((16#$h)); done < <(grep -oE 'REG [0-9]+ [0-9A-F
 signed() { local v=$1; ((v >= 2**31)) && v=$((v - 2**32)); echo "$v"; }
 
 printf 'simulated  %d cycles, pc=0x%x at the end\n' "$cycles" "$pc"
-((wave)) && echo "waveform   wave.ghw"
+((wave)) && echo "waveform   cpu/wave.ghw"
 
 # ---- 3. registers --------------------------------------------------------
 echo

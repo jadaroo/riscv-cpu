@@ -5,7 +5,7 @@ use ieee.std_logic_textio.all;
 use std.textio.all;
 
 entity instr_memory is
-  port( 
+  port(
        adr:  in  STD_LOGIC_VECTOR(31 downto 0);
        instr_out: out STD_LOGIC_VECTOR(31 downto 0));
 end;
@@ -30,7 +30,8 @@ architecture synth of instr_memory is
       return mem;
     end function;
 
-    signal mem : mem_array := init_rom("prog.hex");
+    -- cpu/prog.hex: Quartus reads it from cpu/quartus/, GHDL from cpu/sim_build/
+    signal mem : mem_array := init_rom("../prog.hex");
 begin
 	instr_out <= mem(TO_INTEGER(SHIFT_RIGHT(UNSIGNED(adr), 2)(5 downto 0)));
 end;
