@@ -12,13 +12,15 @@ STYLE="${3:-tango}"   # tango, kate, pygments, espresso, breezedark, ...
 for cmd in pandoc xelatex; do
   command -v "$cmd" >/dev/null || {
     echo "error: '$cmd' not found. Install with:" >&2
-    echo "  sudo pacman -S pandoc-cli texlive-xetex texlive-latexextra texlive-fontsrecommended" >&2
+    echo "  Arch:  sudo pacman -S pandoc-cli texlive-xetex texlive-latexextra texlive-fontsrecommended" >&2
+    echo "  macOS: brew install pandoc && brew install --cask mactex-no-gui" >&2
     exit 1
   }
 done
 
-HEADER="$(mktemp --suffix=.tex)"
-trap 'rm -f "$HEADER"' EXIT
+TMPDIR_PDF="$(mktemp -d "${TMPDIR:-/tmp}/logbook2pdf.XXXXXX")"
+HEADER="$TMPDIR_PDF/header.tex"
+trap 'rm -rf "$TMPDIR_PDF"' EXIT
 cat >"$HEADER" <<'EOF'
 \usepackage{fvextra}
 \DefineVerbatimEnvironment{Highlighting}{Verbatim}{breaklines,commandchars=\\\{\},fontsize=\small}
