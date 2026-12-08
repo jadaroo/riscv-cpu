@@ -5,7 +5,7 @@
 
 **3-bit Adder**
 
-Here the implementation of 3-bit Adder. I used the fulladder which was provided in brightspace, then i created the entity for 3-bit Adder, where i use 3 fulladders that have connected Carry out, i have set signals for it: cout0 for wiring the Cout of first fulladder to Cin of the second fulladder and cout1 for Cout of second fulladder to Cin of last one, and the Cout of last one is the Cout for the whole 3-bit adder.
+This is the implementation of the 3-bit adder. It uses the full adder provided on Brightspace. The 3-bit adder entity contains three full adders connected through their carry signals. Two signals are used for this: cout0 connects the Cout of the first full adder to the Cin of the second one, and cout1 connects the Cout of the second full adder to the Cin of the last one. The Cout of the last full adder is the Cout of the whole 3-bit adder.
 
 ```vhdl
 
@@ -51,7 +51,7 @@ end architecture RTL;
 
 ```
 
-Then i wrote testbench for this program. There are two loops, to check every possible pair of A and B inputs, and in the assert it is checked if the result of adder suits the actual numbers from loop.g
+Next, a testbench was written for this design. It has two nested loops that check every possible pair of A and B inputs, and the assert checks that the result of the adder matches the sum of the loop values.
 
 ```vhdl
 
@@ -93,29 +93,29 @@ end;
 
 ```
 
-And here is the simulation of this in GTKWAVE.
+Here is the simulation in GTKWave.
 
 ![](images/screenshot_2026-11-09_19-37-51.png)
 
-The photo of FPGA with led toggle, with first not pressed button KEY0:
+A photo of the FPGA with the LED toggle, before button KEY0 is pressed:
 
 ![](images/led1.jpg)
 
-And photo after i pressed the button and now it toggled. For the clk i've set pin to push button KEY0 with 3.3 V SCHMITT TRIGGER"
+And a photo after the button was pressed, showing the toggled LED. The clk pin is assigned to push button KEY0, with the I/O standard set to 3.3 V SCHMITT TRIGGER.
 
 ![](images/led2.jpg)
 
-The photo of FPGA with fulladder. I've set switches for bit 0 to 1 and for the Cin to 1 too, so the output gives 0 for the sum and 1 for the Cout.
+A photo of the FPGA with the full adder. The switches for bit 0 and for Cin are both set to 1, so the output is 0 for the sum and 1 for Cout.
 
 ![](images/fulladder.jpg)
 
-The image with 3bitadder on the FPGA. Here the A is 7 and B is 7, so the output is E in hex.
+The 3-bit adder on the FPGA. Here A is 7 and B is 7, so the output is E in hex.
 
 ![](images/3bitadder.jpg)
 
-**2 to 4 decoder**
+**2-to-4 decoder**
 
-I wrote tests for the code provided in Brightspace and it works. Here is the code for tests:
+Tests were written for the decoder code provided on Brightspace, and the decoder works. Here is the test code:
 
 ```vhdl
 
@@ -161,17 +161,17 @@ end architecture sim;
 
 ```
 
-And the simulation from GTKWAVE:
+And the simulation in GTKWave:
 
 ![](images/screenshot_2026-11-09_19-51-19.png)
 
-And the picture of decoder on the FPGA. The bits are set 11 so the output is 1000.
+And a picture of the decoder on the FPGA. The input bits are set to 11, so the output is 1000.
 
 ![](images/4to2.jpg)
 
-**4 to 1 multiplexer**
+**4-to-1 multiplexer**
 
-For the implementation of 4 to 1 multiplexer i wrote all the cases for each select pair of bits to output the corresponded data input.
+The 4-to-1 multiplexer uses a case statement that covers every value of the select bits and outputs the corresponding data input.
 
 ```vhdl
 
@@ -204,7 +204,7 @@ end architecture RTL;
 
 ```
 
-Also here is the testbench for this. It is loop over all possible data inputs, and for each there is a loop inside for select input and then it is checked if the output signal is equal to the loop value.
+Here is the testbench for it. It loops over all possible data inputs, and for each one an inner loop goes over the select input and checks that the output equals the selected data bit.
 
 ```vhdl
 
@@ -245,17 +245,17 @@ end architecture sim;
 
 ```
 
-And here is the screenshot from GTKWAVE:
+And here is the screenshot from GTKWave:
 
 ![](images/screenshot_2026-11-09_20-53-30.png)
 
-The image of mux on the FPGA. The data is 1000, i hope you can see that SW5 is on, and the select is 11, so the output shows 1
+The mux on the FPGA. The data is 1000 (SW5 is on) and the select is 11, so the output is 1.
 
 ![](images/mux.jpg)
 
 **7-segment decoder**
 
-For the 7-segment decoder i created an entity for decoding 4 bits to 8 bits output for the 7-segment display, the output includes decimal point to it is 8 bits. And the cases are from 0 to F.
+For the 7-segment decoder, an entity was created that decodes a 4-bit input into an 8-bit output for the 7-segment display. The output includes the decimal point, so it is 8 bits wide. The cases cover 0 to F.
 
 ```vhdl
 
@@ -298,7 +298,7 @@ end architecture RTL;
 
 ```
 
-Next step is to create entity for the 7-segment decoder itself. It uses the entity which was already created before the 3bitadder and puts its result to the 4 to 8 bits decoder that is shown above.
+The next step is to create the entity for the 7-segment decoder itself. It uses the 3-bit adder entity created earlier and feeds its result into the 4-to-8-bit decoder shown above.
 
 ```vhdl 
 
@@ -335,26 +335,26 @@ end architecture RTL;
 
 ```
 
-The visualization from GTKWAVE:
+The waveform from GTKWave:
 
 ![](images/screenshot_2026-11-10_15-57-03.png)
 
 
-The use of it on the FPGA is shown above in the 3bitadder picture.
+Its use on the FPGA is shown above in the 3-bit adder picture.
 
 # Week 2
 
-1. Sequential Circuit Example:
+1. Sequential circuit example:
 
-**This design is synchronous** because it uses CLK line and makes actions on rising edges.
+**This design is synchronous** because it uses the CLK line and acts on rising edges.
 
-**This circuit is sequential** because it stores led_state on which the next state is decided.
+**This circuit is sequential** because it stores led_state, which is used to decide the next state.
 
-**The state signal** needed to store the state of led to toggle it each clk rising edge.
+**The state signal** is needed to store the LED state, so that the LED can be toggled on each rising clock edge.
 
 2. **4-bit counter**
 
-For the implementation of 4-bit counter it is checked if the clock reached the rising edge. Then based on the reset and enable "flags" the actions are being made, for storing counter value i use signal with unsigned type. After every edge the count rewritten using counter state.
+The 4-bit counter checks for a rising clock edge and then acts based on the reset and enable "flags". The counter value is stored in a signal of type unsigned, and after every edge the count output is updated from this counter state.
 
 ```vhdl
 
@@ -389,12 +389,12 @@ end architecture RTL;
 
 ```
 
-The tests for this program. 
-To test counter the basic loop was created, counter resets after value is equal to 10 by setting reset flag to 1. To test enable switch the enable signal set to 0 when loop reaches 1000 and toggled when 1050, the effect of all this visible on the GTKWAVE visualization. 
+The tests for this design.
+The test uses a basic loop. The counter is reset when its value reaches 10, by setting the reset flag to 1. To test the enable switch, the enable signal is set to 0 when the loop reaches 1000 and set back to 1 at 1050. The effect of all this is visible in the GTKWave waveform.
 
 ![](images/screenshot_2026-11-10_19-21-38.png)
 
-Here it can be seen, that when enable is low the count outputs 0 and when it is returned to 1 the counting process continues. Also the effect of reset switch can be seen here.
+Here it can be seen that when enable is low the count outputs 0, and when enable returns to 1 the counting continues. The effect of the reset switch can also be seen here.
 
 ```vhdl
 
@@ -459,31 +459,31 @@ end architecture sim;
 
 ```
 
-The photos of counter work on the FPGA, on the first picture it can be seen that the 7 segment shows 4. And after the push button was pressed so the output is 7 and the Switches did not change, so the counter worked. The 7 segment decoder which was implemented before was also used.
+Photos of the counter on the FPGA. In the first picture the 7-segment display shows 4. After the push button was pressed, the output is 7 while the switches did not change, so the counter works. The 7-segment decoder implemented earlier is also used here.
 
 ![](images/counter1.jpg)
 
 ![](images/counter2.jpg)
 
-**Rom and ram module**
+**ROM and RAM module**
 
-Question a: the difference between type 1 and 2 is that in type 1 the signal is used for storing register data, and in the second one the variable is used for this. The difference is that when using signal, the value which it has is being read when the rising edge happens and if the new value assigned the result of it will be visible at the next edge. When using the var, it uses blocking assignment, then the new value is visible instantly.
+Question a: the difference between type 1 and type 2 is that type 1 uses a signal to store the register data, while type 2 uses a variable. With a signal, the value read at the rising edge is the old value, and a newly assigned value only becomes visible at the next edge. A variable uses blocking assignment, so the new value is visible immediately.
 
-Question b: type 1 and 2 using memory bits and logic elements, while type 3 is only logic elements. Because on this fpga that we use, the memory blocks have the flip flop and after the read address input which only works on clk edge, so it has to be sync to capture it. That is how first and second type work, they take the read address on the clk edge. In the type 3 the memory blocks cannot be used because the addresses go straight to the output and it is async, then the memory is build of flip flops which outputs are available without clk.
+Question b: types 1 and 2 use memory bits and logic elements, while type 3 uses only logic elements. This is because the memory blocks on this FPGA have a register on the read address input, which only works on a clock edge, so the read has to be synchronous to capture the address. Types 1 and 2 work this way: they take the read address on the clock edge. In type 3 the memory blocks cannot be used, because the address goes straight to the output asynchronously, so the memory is built from flip-flops whose outputs are available without a clock.
 
 Type 1 build:
 
 ![](images/screenshot_2026-11-19_14-19-34.png)
 
-Type 2 build.
+Type 2 build:
 
 ![](images/screenshot_2026-11-19_14-22-37.png)
 
-Type 3 build.
+Type 3 build:
 
 ![](images/screenshot_2026-11-19_14-25-12.png)
 
-The visualization of ROM example given in the brightspace. To check how the visualization of it works i have set values for dout in the example code.
+A simulation of the ROM example given on Brightspace. To check how the simulation works, values were set in the memory array of the example code.
 
 ```vhdl
 
@@ -503,7 +503,7 @@ begin
 
 ```
 
-Now the visualization of this can be implemented, here is the code and screenshot from GTKWAVE. For the checking this program the loop for all possible values for adr, so the corresponding adr will show its data in the mem array.
+Now the simulation can be run. Here is the testbench code and the screenshot from GTKWave. The testbench loops over all possible adr values, so each address shows its data from the mem array.
 
 ```vhdl 
 
@@ -545,11 +545,11 @@ end architecture sim;
 
 ![](images/screenshot_2026-11-10_20-44-04.png)
 
-Here it can be seen, that each data element in array is shown related to its adr. Also the first dout is none because before first clk rising edge no adr is set, then it is fine.
+Here it can be seen that each data element of the array is shown for its adr. The first dout is empty because no adr is set before the first rising clock edge; after that the output is correct.
 
 
 
-In the RAM module implementation, the write enabled port appears and also the data input. Each clk rising edge it checks if re = 1 and we = 0 or opposite, if the we = 1 and re = 0 it writes to the current address data on the din.
+The RAM module adds a write enable port and a data input. On each rising clock edge it checks whether re = 1 and we = 0, or the opposite. If we = 1 and re = 0, it writes the data on din to the current address.
 
 ```vhdl
 
@@ -587,7 +587,7 @@ end;
 
 ```
 
-The tests for this module. First it goes through whole memory array and writes data to it, then it again loops and checks if the signal on output of ram module is the same as the calculated in the loop is. In the GTKWAVE visualization it can be seen, that under the address the data output is for the previous address, it happens because the ram samples that address has been changed only at the next rising edge and outputs the data for it on the next one.
+The tests for this module. First the testbench goes through the whole memory array and writes data to it, then it loops again and checks that the RAM output matches the value calculated in the loop. In the GTKWave waveform it can be seen that the data output under each address belongs to the previous address. This happens because the RAM only samples the changed address at the next rising edge and outputs its data on the edge after that.
 
 ![](images/screenshot_2026-11-11_14-21-02.png)
 
@@ -650,7 +650,7 @@ end architecture sim;
 
 **RISC-V register file**
 
-The implementation of RISC-V register file uses 32x32 memory array as mentioned in the task on the Brightspace. The writing depends on the clk and on the write enable signal, also the hardware x0 register is set, so the condition for writing operation is that writing address is not 0, the reading goes without dependency on the clk.
+The RISC-V register file uses a 32x32 memory array, as described in the task on Brightspace. Writing depends on the clock and on the write enable signal. Register x0 is hardwired to zero, so a write only happens when the write address is not 0. Reading does not depend on the clock.
  
 ```vhdl 
 
@@ -690,13 +690,13 @@ end architecture RTL;
 
 ```
 
-For the tests of this, all signals are set 0 as a default value. The x0 register is tested with writing 1 to it in the beginning, waiting for the first clk rising edge so the write is completed and then read the address of x0 register and asserting it is 0. For the writing to all registers there is a loop with waiting for the rising edge of clk because it is synchronous. For the reading, the clk stops and then loop checks in the assertion that each register has the data which was put in the first loop.
+For the tests, all signals are set to 0 by default. Register x0 is tested by writing 1 to it at the beginning, waiting for the first rising clock edge so that the write completes, then reading x0 and asserting that it is 0. Writing to all registers is done in a loop that waits for the rising clock edge, because writing is synchronous. Reading does not need the clock, so the second loop does not wait for clock edges and asserts that each register holds the data written in the first loop.
 
-The screenshots from GTKWAVE. The test of x0 can be seen in the beginning, then the values are being written to the registers.
+Screenshots from GTKWave. The x0 test can be seen at the beginning, then the values are written to the registers.
 
 ![](images/screenshot_2026-11-11_18-35-14.png)
 
-Here is the process of reading the registers:
+Here is the reading of the registers:
 
 ![](images/screenshot_2026-11-11_18-37-16.png)
 
@@ -776,7 +776,7 @@ end architecture sim;
 
 **RISC-V ALU**
 
-For the implementation of RISC-V ALU, i used vhdl functions for the actions of it, the alu_control is in the format of RISC-V. The zero flag and sll, srl, sra, slt are also implemented.
+The RISC-V ALU uses VHDL functions for its operations, and alu_control follows the RISC-V format. The zero flag and sll, srl, sra and slt are also implemented.
 
 
 | ALUControl | Operation | funct3 | funct7[5] |
@@ -845,9 +845,9 @@ end architecture RTL;
 
 ```
 
-The more important part are the tests. For generating random values, the UNIFORM was used. The for loop goes 100`000 times over all instructions and asserts if the result from ALU entity is the actual result which is made in the testbench itself. In the end Zero flag is also checked.
+The more important part is the tests. Random values are generated with UNIFORM. The for loop runs 100,000 times over all instructions and asserts that the ALU result matches the result calculated in the testbench itself. At the end, the zero flag is also checked.
 
-The screenshot from GTKWAVE:
+The screenshot from GTKWave:
 
 ![](images/screenshot_2026-11-15_20-30-46.png)
 
@@ -950,7 +950,7 @@ end architecture sim;
 
 # Week 4
 
-The implementation of R and I type instructions with the instruction and the alu control, also alu src used for the I type instructions to set flag to 1.
+This is the decoder for R-type and I-type instructions, which outputs the register write and ALU control signals. alu_src is set to 1 for I-type instructions.
 
 ```vhdl
 
@@ -1038,7 +1038,7 @@ end architecture RTL;
 
 ```
 
-Also since IMM in the instruction is 12 bit, it is needed to convert it to 32 bits, since it is the the format of Reg file. It just takes instruction and gives the IMM in 32 bits as an output.
+Since the immediate (IMM) in the instruction is 12 bits, it has to be extended to 32 bits, the width of the register file. The extender takes the instruction and outputs the 32-bit IMM.
 
 ```vhdl 
 
@@ -1064,7 +1064,7 @@ end architecture RTL;
 
 ```
 
-The next step is to use the ALU mux for using the R and I type instructions. It takes the register value and IMM which was converted to 32 bits with the extender and the ALU SRC which was generated with the Instruction file. The output is the reg value or the IMM depending on the ALU SRC, 0 stands for the reg and 1 for the IMM.
+The next step is the ALU mux, which allows both R-type and I-type instructions. It takes the register value, the IMM extended to 32 bits, and the ALU src signal generated by the instruction controller. The output is the register value or the IMM, depending on ALU src: 0 selects the register and 1 selects the IMM.
 
 ```vhdl
 
@@ -1096,37 +1096,37 @@ end architecture RTL;
 
 ```
 
-Final step is to combine all this in the main entity RISCV + ALU. The inputs of it are instruction, clk, z for the zero flag, alu res and dout for the tests. All other needed ports for entities are realized by signals.
+The final step is to combine all of this in the main RISCV + ALU entity. Its ports are the instruction, clk, z for the zero flag, and the ALU result and dout for the tests. All other ports needed by the entities are connected through signals.
 
 1. The RISCV entity.
 
 - Uses the clk.
-- The we which is connected to the rw from the Instruction Controller entity
-- Address 1 and 2 and write address, by the signals which are set in the process using the instruction
-- Dout 1 and 2 as the value of first and second register address
-- Data input that is the result of the ALU
+- we is connected to rw from the instruction controller entity
+- Read addresses 1 and 2 and the write address come from signals that are set from the instruction in the process
+- Dout 1 and 2 are the values of the first and second read registers
+- The data input is the result of the ALU
 
 2. The ALU entity itself
-- Always takes dout of the first reg address as the first argument, and second argument is the output from the ALU mux
-- Alu op is the output of the Instruction Controller file
+- Always takes dout of the first register as the first operand; the second operand is the output of the ALU mux
+- alu_op is the output of the instruction controller
 - Z for the zero flag
-- The res goes to data signal, for the riscv data input
+- res goes to the data signal, which is the register file data input
 
-3. The rtype entity, i.e Instruction Controller
-- Takes the instruction as the input
-- Sets the rw flag if the instruction was valid and action should be made
-- The ALU opcode and the src, the opcode then goes to the alu itself, the src goes to the mux
+3. The rtype entity, i.e. the instruction controller
+- Takes the instruction as input
+- Sets the rw flag if the instruction is valid and a register write should happen
+- Outputs the ALU opcode and alu_src: the opcode goes to the ALU, and alu_src goes to the mux
 
 4. Mux entity 
-- Takes the data output of the second register address
-- Takes the converted IMM with extender
+- Takes the data output of the second read register
+- Takes the IMM extended by the extender
 - Takes alu src from the instruction controller
-- Gives final data which goes to alu entity ad the second argument
+- Outputs the final data, which goes to the ALU entity as the second operand
 
 5. Extender
-- Well, just for the extraction of the imm from the instruction
+- Extracts the IMM from the instruction and extends it
 
-Finally, the main progress which takes the addresses from the instruction.
+Finally, the main process, which takes the register addresses from the instruction.
 
 ```vhdl
 
@@ -1214,7 +1214,7 @@ end architecture RTL;
 
 ```
 
-The testbench for the final program for every instruction. It checks the result of the ALU and also the reading of the first reg address.
+The testbench for the final design covers every instruction. It checks the ALU result and also the value read from the first register.
 
 ```vhdl
 
@@ -1451,17 +1451,17 @@ end architecture sim;
 
 ```
 
-The screenshot for the tests from GTKWAVE.
+The screenshot of the tests from GTKWave.
 
 ![](images/screenshot_2026-11-17_19-17-39.png)
 
 # Week 5
 
-In this week the PC was implemented together with instruction memory block and the beq instruction
+This week the PC was implemented, together with the instruction memory block and the beq instruction.
 
-First, let's look at the instruction memory block. It is an memory block which stores 64 32 bit instructions. The array is being initialized with the impure function init_rom, it is impure because it works with variables and things outside of its scope. Its work is to basically read the file with instructions and put it into mem array which will be returned in the end, the program file is the file where each line is one instruction. Also, the adr input is divided by 4, in the end, because the inputs from the pc count each instruction as 4 bytes. Dividing is shifting the value right by 2.
+First, the instruction memory block. It is a memory block that stores 64 32-bit instructions. The array is initialized with the impure function init_rom; it is impure because it accesses things outside its own scope (the file). The function reads the file with instructions and puts them into the mem array, which is returned at the end. In the program file, each line is one instruction. The adr input is divided by 4, because the PC counts each instruction as 4 bytes. Dividing by 4 is the same as shifting the value right by 2.
 
-For now, the file is prog.hex in the same directory as the project.
+For now, the file is prog.hex in the project directory.
 
 ```vhdl
 
@@ -1504,9 +1504,9 @@ end;
 
 ```
 
-The next step is program counter itself, its job is to change pc out on the clk, it is connected with PcPlus4 the block which just adds 4 to the pc input, which then goes to the pc next in the pc counter. However for the beq instructions, the next pc and pc target entities also needed, to count the the next pc index from the imm. Also, the controlUnit block updated, the case for the beq instruction was added, also new output for the immSrc appeared, it is needed for the imm extender, since the bits of imm are in different position in the beq instruction, the alu control is just the substuction and if zero flag is set then the condition is true for the branching. And also, the project naming changed, for better architecture.
+The next step is the program counter. Its job is to update pc_out on the clock edge. It is connected to PcPlus4, a block that adds 4 to the pc input; this result then goes to pc next in the program counter. For the beq instruction, the pc next and pc target entities are also needed, to calculate the next pc from the IMM. The controlUnit block was also updated: a case for the beq instruction was added, together with a new immSrc output. immSrc is needed by the IMM extender, because the IMM bits are in different positions in the beq instruction. The ALU control for beq is subtraction, and if the zero flag is set, the branch condition is true. The naming in the project was also changed for a cleaner architecture.
 
-Here is updated controlUnit block.
+Here is the updated controlUnit block.
 
 ```vhdl
 
@@ -1614,7 +1614,7 @@ end architecture RTL;
 
 ```
 
-The updated imm extender to cover the format of beq instruction:
+The updated IMM extender, which covers the beq instruction format:
 
 ```vhdl
 
@@ -1648,9 +1648,9 @@ end architecture RTL;
 
 ```
 
-The next step is the program counter itself. It contains main pc entity, pcnext, pcplus4, pctarget.
+The program counter consists of the main pc entity, pcnext, pcplus4 and pctarget.
 
-First let's look at the pctarget entity. It is used for calculating next pc, after the imm + pc. Then just sets it to the output.
+First, the pctarget entity. It calculates the branch target as pc + imm and sets it on the output.
 
 ```vhdl
 
@@ -1673,7 +1673,7 @@ end architecture RTL;
 
 ```
 
-Next entity is psplus4, which just adds 4 to the pc, to get next instruction index.
+The next entity is pcplus4, which adds 4 to the pc to get the address of the next instruction.
 
 ```vhdl
 
@@ -1695,7 +1695,7 @@ end architecture RTL;
 
 ```
 
-And finally all these outputs go to the pc next mux. The pcSrc decides what goes to final pc next. The pcSrc is being set in the main Control Block, it will be shown later. If pcSrc is 0 then the pc next from pcplus4 goes to final pc next, else the pc from pc target goes.
+All these outputs go to the pc next mux, and pcSrc decides which one becomes the final pc next. pcSrc is set in the main control block, which is shown later. If pcSrc is 0, the value from pcplus4 becomes the final pc next; otherwise the value from pc target is used.
 
 ```vhdl
 
@@ -1719,7 +1719,7 @@ end architecture RTL;
 
 ```
 
-And finally, the main pc, which just puts new index on the clk and the resets if needed.
+And finally, the main pc, which loads the new address on the clock edge and resets when needed.
 
 ```vhdl
 
@@ -1752,7 +1752,7 @@ end architecture RTL;
 
 ```
 
-The main entity control block consists clk, reset as inputs to run whole architecture, the res is the result of alu to see in the waveform if the result is correct. It contains al the entities that was explained before, the pcSrc state is decided in it, it checks if the immSrc is correct for the beq and if the zero flag is set, which means that pc next should be the one from pc target.
+The main control block entity has clk and reset as inputs to run the whole architecture, and res, the ALU result, to check in the waveform that the result is correct. It contains all the entities explained before. pcSrc is decided here: it checks whether immSrc matches beq and whether the zero flag is set, which means that pc next should come from pc target.
 
 ```vhdl
 
@@ -1880,7 +1880,7 @@ end architecture RTL;
 
 ```
 
-The entity for the test benches, which just sets the clk for the controlBlock, together with reset which is needed in the beginning of every program to clear the pc counter, and the res to check alu results on the waveform. It stops when counter reaches 10000.
+The testbench entity drives the clk of controlBlock, together with reset, which is needed at the beginning of every program to clear the program counter. res is used to check the ALU results in the waveform. The simulation stops when the counter reaches 10000.
 
 ```vhdl
 
@@ -1919,9 +1919,9 @@ end architecture;
 
 ```
 
-Finally, to test that all this architecture is correct, the assembly program was written, the Fibonacci as the example.
+Finally, to test that the whole architecture is correct, an assembly program was written, using Fibonacci as the example.
 
-The starting values are stored in x1 and x2, they are 0 and 1 at the start. The register for calculating their sum is x4. The register to store maximum count to check loop condition is x3, the counter is x5. The counter should go till 100 to get 100th value as asked in the brightspace. Loop is just adding x1 and x2 and store in the x4, then the x1 should store x2 and x2 should store new value x4. Then the counter increments, the beq instructions to check if loop ended , the condition is that counter equals to its maximum(100 in this case), then beq x0, x0, loop_start is always true, so it's looping, the loop end needed for hanging after the loop ended.
+The starting values are stored in x1 and x2; they are 0 and 1 at the start. The sum is calculated in x4. x3 stores the maximum count for the loop condition, and x5 is the counter. The counter goes up to 100 to get the 100th value, as asked on Brightspace. The loop adds x1 and x2 and stores the result in x4, then x1 gets the value of x2 and x2 gets the new value from x4. Then the counter is incremented, and a beq instruction checks whether the loop has ended; the condition is that the counter equals its maximum (100 in this case). After that, beq x0, x0, loop_start is always true, so the program loops. loop_end is needed to hang after the loop has ended.
 
 ```riscv
 
@@ -1949,7 +1949,7 @@ beq x0, x0, loop_end
 
 ```
 
-To run this the assembly file needs to be compiled to the hex, where every line is one instruction, to do this following commands were used.
+To run this, the assembly file has to be compiled to hex, where every line is one instruction. The following commands were used for this:
 
 ```bash
 clang --target=riscv32 -march=rv32i -mno-relax -c test.s -o test.o
@@ -1957,30 +1957,27 @@ llvm-objcopy -O binary -j .text test.o test.bin
 od -An -v -tx4 -w4 test.bin | tr -d ' ' > prog.hex
 ```
 
-Then the testbench can be tested with ghdl. The waveform should be used to verify the result is correct.
+Then the testbench can be run with GHDL. The waveform is used to verify that the result is correct.
 
-Also, the 100th number of Fibonacci sequence is 354,224,848,179,261,915,075. This number overflows the register, because it is 32 bits, its maximum is 4,294,967,296. So in the end 3,314,859,971 stored in the register.
+The 100th number of the Fibonacci sequence is 354,224,848,179,261,915,075. This number overflows the register: the register is 32 bits wide, so its maximum value is 4,294,967,295. As a result, 3,314,859,971 is stored in the register at the end.
 
 ![](images/screenshot_2026-12-07_11-25-06.png)
 
-So, the waveform shows that everything is correct.
+The waveform shows that everything is correct. mem[2] and mem[5] are registers x2 and x5 in the register file:
 
-- add x4, x1, x2 the first 0x00001A6D is the 20th value 6765
-- add x1, x2, x0 stores 99th in the x1
-- add x2, x4, x0 stores 100th value in the x2
-- addi x5, x5, 1 increments the counter, it becomes 100 and the 0x00000064
-- beq x5, x3, loop_end checks if equal, gives true then goes to loop end
-- beq x0, x0, loop_start
+- mem[2] is x2: after each loop iteration, add x2, x4, x0 stores the newest Fibonacci value in x2. At the end it holds the 100th value, which is 3,314,859,971 after the overflow
+- mem[5] is x5: addi x5, x5, 1 increments the counter in every iteration until it becomes 100
+- when x5 reaches 100, beq x5, x3, loop_end is true, so the program jumps to loop_end and stays there
 
-The RTL viewer from quartus.
+The RTL viewer from Quartus.
 
 ![](images/screenshot_2026-11-29_19-51-03.png)
 
 # Week 6
 
-For the week 6 the data memory block was implemented, together with lw and sw instructions.
+In week 6 the data memory block was implemented, together with the lw and sw instructions.
 
-First, the imm extender had to be changed, since the sw instruction has different format for the position of imm.
+First, the IMM extender had to be changed, because the sw instruction stores the IMM in different bit positions.
 
 Here is the updated version.
 
@@ -2018,9 +2015,9 @@ end architecture RTL;
 
 ```
 
-Then the control unit block also changed to handle the lw and sw instructions. Also the result src and mem write outputs has to be added to control the data memory block memory enabled flag and the mux for the register file write data input. The alu control is adding because the lw and sw operations add register value with the imm to get the address of the word in the memory.
+Then the control unit block was also changed to handle the lw and sw instructions. The result src and mem write outputs had to be added, to control the write enable of the data memory block and the mux for the register file write data input. The ALU control is addition, because lw and sw add the register value to the IMM to get the address of the word in memory.
 
-This block was added to it.
+This block was added to it:
 
 ```vhdl
 
@@ -2050,7 +2047,7 @@ when "0100011" => --sw
 
 ```
 
-So here is the mux for the res src. It takes alu result if the instructions uses alu result to store it in the register file, the data output from the data memory if the instruction is for example lw, to load the data from the memory to the register.
+Here is the mux for result src. It selects the ALU result if the instruction stores the ALU result in the register file, or the data output of the data memory if the instruction is, for example, lw, which loads data from memory into a register.
 
 ```vhdl 
 
@@ -2087,7 +2084,7 @@ end architecture RTL;
 
 ```
 
-And the data memory itself was implemented. It is 62 on 32 ram, with async read and sync write. The adr input also has to be divided by four since the design uses byte addressing.
+Then the data memory itself was implemented. It is a 64x32 RAM with asynchronous read and synchronous write. The adr input also has to be divided by four, because the design uses byte addressing.
 
 ```vhdl
 
@@ -2125,7 +2122,7 @@ end architecture RTL;
 
 ```
 
-So finally new updated control block includes all new entities. The register file data input is now the output of res src mux, and the now the res output is the output of res src mux to see it on the waveform for the tests.
+Finally, the updated control block includes all the new entities. The register file data input is now the output of the result src mux, and the res output is now also the output of that mux, so that it can be seen in the waveform for the tests.
 
 ```vhdl 
 
@@ -2282,7 +2279,7 @@ end architecture RTL;
 
 ```
 
-For the tests, the same program for finding 20th value of Fibonacci sequence was used, but now the lw is used to store the register value of x2(second number) in word with index 1 (6 + 0 = 6 / 4 = 1) and in the end loop it loads it to the x6 register.
+For the tests, the same program for finding the 20th Fibonacci value was used, but now sw stores the value of x2 (the second number) in the word with index 1 (6 + 0 = 6, 6 / 4 = 1), and in loop_end lw loads it into register x6.
 
 ```asm
 
@@ -2314,16 +2311,16 @@ beq x6, x6, loop_end
 
 The waveform after running this program:
 
-Here the second signal is the register x6 value, so it can be seen how it was to the 6765(20th number of Fibonacci) with the lw in the loop_end. The third signal is the value of first word in the data memory, it can be seen how it was being set, 18th, 19th and 20th values of Fibonacci. So with this results it can be concluded that lw and sw instructions work.
+Here the second signal is the value of register x6, and it can be seen how it changes to 6765 (the 20th Fibonacci number) with the lw in loop_end. The third signal is the value of the first word in the data memory, and it can be seen being set to the 18th, 19th and 20th Fibonacci values. These results show that the lw and sw instructions work.
 
 ![](images/screenshot_2026-12-04_16-11-24.png)
 
 
 # Final assignment
 
-First all the b type instructions were added, also the branch flag was added for better handling in control block when deciding on pc Src.
+First, all B-type instructions were added. A branch flag was also added, to make it easier for the control block to decide on pcSrc.
 
-The block with all b type instr that was added to control unit:
+The block with all B-type instructions that was added to the control unit:
 
 ```vhdl
 
@@ -2376,7 +2373,7 @@ when "1100011" =>
 
 ```
 
-The handling for these in control block:
+The handling of these in the control block:
 
 ```vhdl
 
@@ -2412,7 +2409,7 @@ pcSrc <= '1' when branch = '1' and
 
 ```
 
-It was tested via running assembly program.
+It was tested by running an assembly program.
 
 ```asm 
 
@@ -2443,21 +2440,21 @@ done:   beq  x0, x0, done
 
 ```
 
-The prove that test passed is the waveform of the pc.
+The proof that the test passed is the waveform of the pc.
 
-First set up instructions just add 4, then each b instruction adds 8, and in the end l5 instuctions goes to l6 which increments counter by 4, then it loops on done loop, where pc is 64
+The first setup instructions just add 4, then each B-type instruction adds 8. At the end, the l5 instruction jumps to l6, which increments the counter by 4, and then the program loops in the done loop, where pc is 64.
 
 ![](images/screenshot_2026-12-04_18-43-30.png)
 
 # L and S instructions
 
-At this step, sb, sh, lb, lh, lbu and lhu instructions were implemented.
+In this step, the sb, sh, lb, lh, lbu and lhu instructions were implemented.
 
-For these the loadextender and storeunit are needed.
+These need a load extender and a store unit.
 
-Load extender is the extender which takes read data, alu res and func3 to decide on which part of the word from data memory needs to go to reg file data input.
+The load extender takes the read data, the ALU result and funct3, and decides which part of the word from the data memory goes to the register file data input.
 
-Alu result tells which byte or which half of the word should be taken, and func3 is needed to know which instruction is happening.
+The ALU result tells which byte or which half of the word should be taken, and funct3 tells which instruction is being executed.
 
 ```vhdl
 
@@ -2536,7 +2533,7 @@ end architecture RTL;
 
 ```
 
-For the store unit things are a bit more complicated, since the system starts to need byte enabled, to be able to store not the whole word, but parts of it.
+The store unit is a bit more complicated, because the system now needs byte enables to store parts of a word instead of the whole word.
 
 ```vhdl
 
@@ -2601,7 +2598,7 @@ end architecture RTL;
  
 ```
 
-So, the byte enabled has to go to data memory. Now the loop goes trought the byte enabled vector and changes bytes which are set to 1, it takes corresponding byte from the input data.
+So the byte enable signal has to go to the data memory. A loop now goes through the byte enable vector and updates the bytes that are set to 1, taking the corresponding byte from the input data.
 
 ```vhdl
 
@@ -2644,11 +2641,11 @@ end architecture RTL;
 
 ```
 
-Also, the project needed refactoring since it became bigger.
+The project also needed refactoring, since it had become bigger.
 
-For the encapsulation purpose and better architecture, the controlBlock was removed, instead the datapath, core and top cpu entities were created.
+For encapsulation and a cleaner architecture, controlBlock was removed, and the datapath, core and top-level cpu entities were created instead.
 
-The biggest one is datapath, it holds all the logic without contoller unit and memory.
+The biggest one is datapath. It holds all the logic except the control unit and the memories.
 
 ```vhdl
 
@@ -2792,7 +2789,7 @@ end architecture RTL;
 
 ```
 
-The core entity connects it with the controller unit.
+The core entity connects it to the control unit.
 
 ```vhdl
 
@@ -2858,7 +2855,7 @@ end architecture RTL;
 
 ```
 
-And top entity cpu which connects it with memory for instructions and data. It only takes rst and clk as inputs.
+And the top-level cpu entity connects it to the instruction and data memories. It only takes rst and clk as inputs.
 
 ```vhdl
 
@@ -2915,7 +2912,7 @@ end architecture RTL;
 
 ```
 
-It was tested with assembly program. Just previous Fibonacci, but now first store the values and then load them and check memory and registers on the waveform.
+It was tested with an assembly program: the previous Fibonacci program, but now it first stores the values and then loads them, and the memory and registers are checked in the waveform.
 
 ```asm
 
@@ -2952,22 +2949,24 @@ beq x6, x6, loop_end
 
 ```
 
-Here it can be seen, how the values are stored and loaded. 
+Here it can be seen how the values are stored and loaded. mem[0] to mem[2] are words of the data memory, and mem[6] to mem[10] are registers x6 to x10 in the register file. The memory address is divided by 4 to get the word index, and the two lowest bits select the byte inside the word:
 
-- mem[0] is the sw x2, 2(x0) it just set with 20th fibonacci number
-- mem[1] is the sh x2, 6(x0) it takes lower half of x2 and put in the upper half of word 1
-- mem[2] is the sb x2, 10(x0) it takes first byte of x2 and puts it in second byte of mem[2], since 10 is 0b1010
-- mem[6] is lw x6, 2(x0) it loads word 1 to x6
-- mem[7] is lh x7, 6(x0) it loads upper half of word one, since 6 is 0b0110
-- mem[8] is lb x8, 10(x0) it loads byte 2 of the word 2 in the x8
+- mem[0] is word 0, written by sw x2, 2(x0) (2 / 4 = 0): it is set to the 20th Fibonacci number, 0x00001A6D
+- mem[1] is word 1, written by sh x2, 6(x0): it takes the lower half of x2 and puts it in the upper half of word 1, since 6 is 0b0110
+- mem[2] is word 2, written by sb x2, 10(x0): it takes the lowest byte of x2 and puts it in byte 2 of word 2, since 10 is 0b1010
+- mem[6] is x6, loaded by lw x6, 2(x0): it loads word 0 into x6
+- mem[7] is x7, loaded by lh x7, 6(x0): it loads the upper half of word 1 with sign extension
+- mem[8] is x8, loaded by lb x8, 10(x0): it loads byte 2 of word 2 with sign extension
+- mem[9] is x9, loaded by lhu x9, 6(x0): the same half as lh, but with zero extension
+- mem[10] is x10, loaded by lbu x10, 10(x0): the same byte as lb, but with zero extension
 
 ![](images/screenshot_2026-12-05_19-36-37.png)
 
 # Implementing jal and jalr
 
-So to implement jal and jalr instructions first the control unit block had to be updated.
+To implement the jal and jalr instructions, the control unit block had to be updated first.
 
-This block was added, also new output for the jalr_src appeared, since it is needed for the mux for the pc input in pc target.
+This block was added. A new output, jalr_src, was also added, because it is needed for the mux that selects the pc input of pc target.
 
 ```vhdl
 
@@ -2994,7 +2993,7 @@ when "1100111" => --jalr
                             
 ```
 
-Also, immextender has to be updated for the format of jal instruction.
+The IMM extender also had to be updated for the jal instruction format.
 
 Here is the updated version.
 
@@ -3034,7 +3033,7 @@ end architecture RTL;
 
 ```
 
-So now, the next pc has to be calculated in pc target, but the needed pc input should be either pc or rd1, for the jalr instruction. It takes pc, rd1 and jalr_src as input and outputs jalr flag which is needed for the pc target and pc_final, which gives it to pc input.
+Now the next pc is calculated in pc target, but its pc input has to be either pc or rd1 (for the jalr instruction). The new mux takes pc, rd1 and jalr_src as inputs, and outputs the jalr flag, which is needed by pc target, and pc_final, which goes to the pc input.
 
 ```vhdl
 
@@ -3068,7 +3067,7 @@ end architecture RTL;
 
 ```
 
-The pc target block also changed, since jalr clears 0 bit.
+The pc target block also changed, because jalr clears bit 0.
 
 ```vhdl
 
@@ -3102,7 +3101,7 @@ end architecture RTL;
 
 ```
 
-Then mux was added to datapath and the block to set pcSrc in controller for jal and jalr.
+Then the mux was added to datapath, and the logic that sets pcSrc for jal and jalr was added to the controller.
 
 ```vhdl
 
@@ -3117,9 +3116,9 @@ and instr(14 downto 12) = "000"
 
 ```
 
-To test jal and jalr the c program was written, the for finding Fibonacci 20th number, but using function to calculate the numbers.
+To test jal and jalr, a C program was written that finds the 20th Fibonacci number, using a function to calculate the numbers.
 
-Also it was needed to add assembly code in the beginning, to add stack pointer for the function to work and init it to the last byte address 256 in this project since data memory is 64x32, and then jump to main, and loop after it returns.
+Some assembly code also had to be added at the beginning, to set up the stack pointer for the function to work. It initializes the stack pointer to the last byte address (256 in this project, since the data memory is 64x32), then jumps to main, and loops after main returns.
 
 ```c
 
@@ -3149,30 +3148,30 @@ int main(void){
 
 ```
 
-The command that was used for building hex file and disasm.txt
+The command used to build the hex file and disasm.txt:
 
 ```bash
 clang --target=riscv32 -march=rv32i -mabi=ilp32 -O1 -fno-inline -S test_c.c -o body.s && sed -E 's/^\s*call\s+/\tjal\t/; /^\s*\.globl/d' body.s > test_c.s && clang --target=riscv32 -march=rv32i -mno-relax -c test_c.s -o test_c.o && llvm-objcopy -O binary -j .text test_c.o test_c.bin && od -An -v -tx4 -w4 test_c.bin | tr -d ' ' > prog.hex && llvm-objdump -d test_c.o > disasm.txt
 ```
 
-To check if it worked, the waveform can be checked. The result can be seen by checking 60th index in data memory. Since the sp in the beginning of main is 224, then sw a0, 16(sp) stores it at address 240 and 240 / 4(size of a word) = 60
+To check that it worked, the waveform can be inspected. The result is at index 60 of the data memory: sp at the beginning of main is 224, so sw a0, 16(sp) stores the result at address 240, and 240 / 4 (the size of a word) = 60.
 
-On the waveform it can seen that 6765(20th number) is stored in memory.
+The waveform shows that 6765 (the 20th number) is stored in memory.
 
 ![](images/screenshot_2026-12-06_20-12-07.png)
 
 
-And the RTL viewer from quartus.
+And the RTL viewer from Quartus.
 
 ![](images/screenshot_2026-12-07_11-34-30.png)
 
 # lui and auipc
 
-In this block lui and auipc instructions were realized.
+In this block, the lui and auipc instructions were implemented.
 
-To start with, the control unit had to be updated to support these instructions.
+First, the control unit had to be updated to support these instructions.
 
-This block was added. Also, new signal src_a appeared, it is the input for the alu a input, needed to be able to pass the alu result to the resSrcMux, for the lui it is needed to pass a zero to alu, so the alu result becomes imm which will be stored in the rd, for the auipc the pc should go to alu a, to calculate pc + imm which also be stored in rd. 
+This block was added. A new signal, src_a, was also added. It selects the ALU a input, which makes it possible to pass the needed value through the ALU to resSrcMux. For lui, a zero is passed to ALU input a, so the ALU result equals imm, which is stored in rd. For auipc, the pc goes to ALU input a to calculate pc + imm, which is also stored in rd.
 
 ```vhdl
 
@@ -3194,9 +3193,9 @@ when "0010111" => --auipc
 
 ```
 
-Also these instructions have different positions for imm, for them it is 20 bits, instead of 12 or 13.
+These instructions also have the IMM in different positions: it is 20 bits instead of 12 or 13.
 
-So, this is updated immextender, the immSrc also had to become bigger to support this type of imm position. The other thing, is that imm for these instructions stored in the msb for the final imm, not lsb like the other instructions, which allows to set msb for the imm.
+Here is the updated IMM extender. immSrc also had to become wider to support this IMM format. Another difference is that for these instructions the IMM is placed in the upper bits of the final imm, not in the lower bits like for the other instructions, which makes it possible to set the upper bits of a register.
 
 ```vhdl
 
@@ -3236,7 +3235,7 @@ end architecture RTL;
 
 ```
 
-The mux for the a input alu
+The mux for the ALU a input:
 
 ```vhdl
 
@@ -3269,9 +3268,9 @@ end architecture RTL;
 
 ```
 
-The mux was added to datapath together with src_a as input, the controller also now outputs src_a, and core connects all these.
+The mux was added to datapath with src_a as an input, the controller now also outputs src_a, and core connects all of these.
 
-The instructions were tested with assembly program.
+The instructions were tested with an assembly program.
 
 ```asm
 
@@ -3290,6 +3289,6 @@ beq x6, x6, loop_end
 
 The results are visible on the waveform.
 
-The x15 is now 0xFFFFF000 because it moved 0xFFFFF to the msbs, and x16 is 0xFFFFF004 because it made PC(4) + 0xFFFFF000
+x15 is now 0xFFFFF000 because lui moved 0xFFFFF into the upper bits, and x16 is 0xFFFFF004 because auipc calculated PC (4) + 0xFFFFF000.
 
 ![](images/screenshot_2026-12-07_16-30-46.png)
