@@ -21,6 +21,8 @@ begin
             final_a <= (others => '0');
         elsif src_a = "10" then
             final_a <= pc_auipc_in;
+        else
+            final_a <= (others => '0');
         end if;
     end process;
 end architecture RTL;

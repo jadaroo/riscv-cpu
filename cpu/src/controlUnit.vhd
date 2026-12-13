@@ -77,6 +77,7 @@ begin
                                 when "0000000" =>
                                     alu_op <= "0101"; --srli
                                     rw <= '1';
+                                    alu_src <= '1';
                                 when "0100000" =>
                                     alu_op <= "1101"; --srai
                                     rw <= '1';

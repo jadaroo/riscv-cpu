@@ -13,7 +13,7 @@ entity datapath is
         alu_res : out std_logic_vector(31 downto 0);
         write_data : out std_logic_vector(31 downto 0);
         byte_en : out std_logic_vector(3 downto 0);
-        datamemory_out : in std_logic_vector(31 downto 0);
+        read_data      : in std_logic_vector(31 downto 0);
         res_src : in std_logic_vector(1 downto 0);
         pc : out std_logic_vector(31 downto 0);
         pcSrc : in std_logic;
@@ -93,7 +93,7 @@ begin
         port map(
             func3     => instr(14 downto 12),
             alu_res   => alu_out,
-            read_data => datamemory_out,
+            read_data => read_data,
             data_out  => data_out
         );
 
