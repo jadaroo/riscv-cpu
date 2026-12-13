@@ -30,7 +30,6 @@ architecture synth of instr_memory is
       return mem;
     end function;
 
-    -- cpu/prog.hex: Quartus reads it from cpu/quartus/, GHDL from cpu/sim_build/
     signal mem : mem_array := init_rom("../prog.hex");
 begin
 	instr_out <= mem(TO_INTEGER(SHIFT_RIGHT(UNSIGNED(adr), 2)(5 downto 0)));

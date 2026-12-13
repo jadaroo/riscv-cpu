@@ -3292,3 +3292,257 @@ The results are visible on the waveform.
 x15 is now 0xFFFFF000 because lui moved 0xFFFFF into the upper bits, and x16 is 0xFFFFF004 because auipc calculated PC (4) + 0xFFFFF000.
 
 ![](images/screenshot_2026-12-07_16-30-46.png)
+
+# MMIO and GPIO
+
+At this stage MMIO support and later GPIO were added. The base for the uart block has been added, however the uart block will be implemented later.
+
+For the mmio implementation the address decoder and rdSelMux were added.
+
+Address decoder based on the address passed by core decides on where write data should go. 0xFFFFF8 are reserved for the peripheral devices, then based on adr(10 downto 8) it is decided which of them should be used, then it sends the adr(3 downto 2) to the gpio block as a command, where it is decided on what exact gpio action should be made (GPIO_IN, GPIO_OUT, GPIO_DIR). Also, the rdSel src is controlled.
+
+```vhdl
+
+library ieee;
+use ieee.std_logic_1164.all;
+use ieee.numeric_std.all;
+
+entity adrDecoder is
+    port(
+        mem_write : in std_logic;
+        adr_decoder_in : in std_logic_vector(31 downto 0);
+        res_src : in std_logic_vector(1 downto 0);
+        we_datamem : out std_logic;
+        we_mmio_gpio : out std_logic;
+        we_mmio_uart : out std_logic;
+        re_uart : out std_logic;
+        rdSel : out std_logic_vector(1 downto 0);
+        gpio_cmd : out std_logic_vector(1 downto 0);
+        uart_cmd : out std_logic_vector(1 downto 0)
+    );
+end entity adrDecoder;
+
+architecture RTL of adrDecoder is
+    
+begin
+    process(mem_write, adr_decoder_in, res_src)
+        begin
+            we_datamem <= '0';
+            we_mmio_gpio <= '0';
+            we_mmio_uart <= '0';
+            rdSel <= "00";
+            re_uart <= '0';
+            gpio_cmd <= (others => '0');
+            uart_cmd <= (others => '0');
+
+            case adr_decoder_in(31 downto 11) is
+                when x"FFFFF" & '1' =>
+                    case adr_decoder_in(10 downto 8) is
+                        when "111" => --gpio
+                            rdSel <= "01";
+                            if mem_write = '1' then
+                                we_mmio_gpio <= '1';
+                            end if;
+                            gpio_cmd <= adr_decoder_in(3 downto 2);
+
+                        when "101" => --uart
+                            uart_cmd <= adr_decoder_in(3 downto 2);
+                            rdSel <= "10";
+                            if mem_write = '1' then
+                                we_mmio_uart <= '1';
+                            end if;
+
+                            if res_src = "01" then --lw
+                                re_uart <= '1';
+                            end if;
+                            
+                        when others => null;
+                    end case;
+                        
+                when others => 
+                    if mem_write = '1' then
+                        we_datamem <= '1';
+                    end if;
+            end case;
+            
+    end process;
+end architecture RTL;
+
+```
+
+The rdSelMux needed to send what device output should be send to core as write data.
+
+```vhdl
+
+library ieee;
+use ieee.std_logic_1164.all;
+use ieee.numeric_std.all;
+
+entity rdSelMux is
+    port(
+        rdSel : in std_logic_vector(1 downto 0);
+        datamemory_out : in std_logic_vector(31 downto 0);
+        gpio_out : in std_logic_vector(31 downto 0);
+        uart_out : in std_logic_vector(31 downto 0);
+        rdSelMuxOut : out std_logic_vector(31 downto 0)
+    );
+end entity rdSelMux;
+
+architecture RTL of rdSelMux is
+begin
+    process(rdSel, datamemory_out, gpio_out, uart_out)
+    begin
+        rdSelMuxOut <= (others => '0');
+        case rdSel is
+            when "00" => rdSelMuxOut <= datamemory_out;
+            when "01" => rdSelMuxOut <= gpio_out;
+            when "10" => rdSelMuxOut <= uart_out;
+            when others => null;
+        end case;
+    end process;
+end architecture RTL;
+
+```
+
+The gpio block itself. It contains output and direction registers. Based on the command from address decoder it decides which of them should be set, if write is enabled.
+
+The other thing is synchronizing pins. The synchronization is needed because pin values can change in the aperture time of the flip flop that samples it and the flip flop can become metastable. To solve this problem first pin values are assigned to the sync signal and on the next clk rising edge if metastability occurred it has one clk cycle to settle, and then this signal is set to the final one (sync_pins), which is used for setting gpio_rd.
+
+Block contains 3 processes, first one for setting registers on the clk rising edge, second one for setting gpio_rd based on the command. The third one for setting pins based on their value in the direction register, if it is set as input then corresponding pin is driven as high impedance for the external device be able to control it and if it is set as output then pin is set with the value from output register.
+
+```vhdl
+
+library ieee;
+use ieee.std_logic_1164.all;
+use ieee.numeric_std.all;
+
+entity gpio is
+    port(
+        clk : in std_logic;
+        gpio_we : in std_logic;
+        write_data : in std_logic_vector(31 downto 0);
+        gpio_cmd : in std_logic_vector(1 downto 0);
+        pins : inout std_logic_vector(31 downto 0);
+        gpio_rd : out std_logic_vector(31 downto 0)
+    );
+end entity gpio;
+
+architecture RTL of gpio is
+    signal out_reg : std_logic_vector(31 downto 0) := (others => '0');
+    signal dir_reg : std_logic_vector(31 downto 0) := (others => '0');
+    signal sync : std_logic_vector(31 downto 0) := (others => '0');
+    signal sync_pins : std_logic_vector(31 downto 0) := (others => '0');
+begin
+    process(clk)
+    begin
+        if rising_edge(clk) then
+            sync <= pins;
+            sync_pins <= sync;
+
+            if gpio_we = '1' then
+                case gpio_cmd is
+                    when "01" => --gpio out
+                        out_reg <= write_data;
+                    when "10" => --gpio dir
+                        dir_reg <= write_data;
+                    when others => null;
+                end case;
+            end if;
+        end if;
+    end process;
+
+    process(all)
+    begin
+        case gpio_cmd is
+            when "01" =>
+                gpio_rd <= out_reg;
+            when "10" =>
+                gpio_rd <= dir_reg;
+            when "00" =>
+                gpio_rd <= sync_pins;
+            when others => gpio_rd <= (others => '0');
+        end case;
+    end process;
+
+    process(all)
+    begin
+        for i in 0 to 31 loop
+            if dir_reg(i) = '1' then
+                pins(i) <= out_reg(i);
+            else
+                pins(i) <= 'Z';
+            end if;
+        end loop;
+    end process;
+
+end architecture RTL;
+
+```
+
+The tests include asm program and testbench.
+
+The assembly program first computes the GPIO base address 0xFFFFFF00 into t2. It then loads 0b1111111111 into t0 and stores it to the GPIO DIR register (base + 0x8), so that pins 9 to 0 become outputs. In the loop, it loads GPIO_IN (base + 0x0) into t1 and shifts it right by 10, so that bits 9 to 0 get the values of bits 19 to 10 (the switches). It then stores t1 to GPIO_OUT (base + 0x4), so each bit from 9 to 0 shows the states of bits from 19 to 10.
+
+```asm
+li   t2, 0xFFFFFF00     # GPIO base address
+li   t0, 0x3FF
+sw   t0, 0x8(t2)        # DIR
+loop:
+lw   t1, 0x0(t2)        # IN
+srli t1, t1, 0xA
+sw   t1, 0x4(t2)        # OUT
+beq  x0, x0, loop
+```
+
+The testbench first resets cpu, then sets pins(19 downto 10) to all 1, then waits for 600 ns, then checks if pins(9 downto 0) are copied from 19 downto 10, next the same repeated but with zeroes.
+
+```vhdl
+library ieee;
+use ieee.std_logic_1164.all;
+use ieee.numeric_std.all;
+
+entity control_tb is
+end entity control_tb;
+
+architecture RTL of control_tb is
+    signal pins : std_logic_vector(31 downto 0) := (others => 'Z');
+    signal clk : STD_LOGIC := '0';
+    signal rdSelMuxOut_cpu : std_logic_vector(31 downto 0);
+    signal rst : std_logic;
+begin
+    cpu_inst : entity work.cpu
+        port map(
+            clk             => clk,
+            rst             => rst,
+            rdSelMuxOut_cpu => rdSelMuxOut_cpu,
+            pins            => pins
+        );
+
+    clk <= not clk after 10 ns;
+
+    sim : process
+    begin
+        rst <= '1';
+        wait for 40 ns;
+        rst <= '0';
+
+        pins(19 downto 10) <= (others => '1');
+        wait for 600 ns;
+        assert pins(9 downto 0) = "1111111111" report "LEDs do not match switches" severity error;
+
+        pins(19 downto 10) <= (others => '0');
+        wait for 600 ns;
+        assert pins(9 downto 0) = "0000000000" report "LEDs do not match switches" severity error;
+        
+        report "done";
+        std.env.stop; 
+    end process;
+    
+end architecture RTL;
+```
+
+The result of the program can be seen on the waveform, by checking pins signal.
+
+It can be seen that pins(9 downto 0) copies the values of pins(19 downto 10).
+
+![](images/screenshot_2026-12-13_18-46-09.png)
