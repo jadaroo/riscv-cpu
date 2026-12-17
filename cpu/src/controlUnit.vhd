@@ -13,7 +13,12 @@ entity controlUnit is
         mem_write : out STD_LOGIC;
         branch : out std_logic;
         jalr_src : out std_logic;
-        src_a : out std_logic_vector(1 downto 0)
+        src_a : out std_logic_vector(1 downto 0);
+        csr_op : out std_logic_vector(1 downto 0);
+        csr_src : out std_logic;
+        csr_we : out std_logic;
+        csr_uimm : out std_logic_vector(4 downto 0);
+        is_mret : out std_logic
     );
 end entity controlUnit;
 
@@ -31,6 +36,11 @@ begin
             branch <= '0';
             jalr_src <= '0';
             src_a <= "00";
+            csr_op <= "00";
+            csr_we <= '0';
+            csr_src <= '0';
+            is_mret <= '0';
+            csr_uimm <= (others => '0');
 
             case instr(6 downto 0) is
                 when "0110011" =>
@@ -90,7 +100,7 @@ begin
                         when others => null;
                         end case;
 
-                when "1100011" => 
+                when "1100011" => --b
                     case instr(14 downto 12) is
                         when "000" => --beq
                             alu_op <= "1000"; 
@@ -185,7 +195,21 @@ begin
                     immSrc <= "100";
                     res_src <= "00";
                     src_a <= "10";
-                
+
+                when "1110011" => --csr
+                    csr_op <= instr(13 downto 12);
+                    csr_src <= instr(14); --rs or uimm
+                    csr_uimm <= instr(19 downto 15);
+                    res_src <= "11";
+                    if instr(13 downto 12) /= "00" then --csr instruction
+                        rw <= '1';
+                        if (instr(13 downto 12) = "01" or instr(19 downto 15) /= "00000") then --csrrw
+                            csr_we <= '1';
+                        end if;
+                    elsif instr(14 downto 12) = "000" and instr(31 downto 20) = x"302" then --mret
+                        is_mret <= '1';                
+                    end if;
+
                 when others => null;
             end case;
     end process ;

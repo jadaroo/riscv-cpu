@@ -7,7 +7,9 @@ entity cpu is
         clk : in std_logic;
         rst : in std_logic;
         rdSelMuxOut_cpu : out std_logic_vector(31 downto 0);
-        pins : inout std_logic_vector(31 downto 0)
+        pins : inout std_logic_vector(31 downto 0);
+        seg_l : out std_logic_vector(23 downto 0);
+        seg_h : out std_logic_vector(23 downto 0)
     );
 end entity cpu;
 
@@ -23,13 +25,17 @@ architecture RTL of cpu is
     signal we_mmio_gpio : STD_LOGIC;
     signal we_mmio_uart : STD_LOGIC;
     signal re_uart : std_logic;
-    signal rdSel : std_logic_vector(1 downto 0);
+    signal rdSel : std_logic_vector(2 downto 0);
     signal rdSelMuxOut : std_logic_vector(31 downto 0);  
     signal gpio_out : std_logic_vector(31 downto 0);
     signal uart_out : STD_LOGIC_VECTOR(31 downto 0);
     signal gpio_cmd : std_logic_vector(1 downto 0);
     signal uart_cmd : std_logic_vector(1 downto 0);
     signal core_wd : std_logic_vector(31 downto 0);
+    signal seg_cmd : std_logic_vector(1 downto 0);
+    signal seg_we : STD_LOGIC;
+    signal seg_out : std_logic_vector(31 downto 0);
+    
 begin
     instr_memory_inst : entity work.instr_memory
         port map(
@@ -53,6 +59,7 @@ begin
             datamemory_out => datamemory_out,
             gpio_out       => gpio_out,
             uart_out       => uart_out,
+            seg_out        => seg_out,
             rdSelMuxOut    => rdSelMuxOut
         );
 
@@ -66,6 +73,17 @@ begin
             gpio_rd    => gpio_out
         );
 
+    displays_inst : entity work.displays
+        port map(
+            clk        => clk,
+            seg_we     => seg_we,
+            write_data => core_wd,
+            seg_cmd    => seg_cmd,
+            pins_h     => seg_h,
+            pins_l     => seg_l,
+            seg_rd     => seg_out
+        );
+
     adrDecoder_inst : entity work.adrDecoder
         port map(
             mem_write      => mem_write,
@@ -77,7 +95,9 @@ begin
             re_uart        => re_uart,
             rdSel          => rdSel,
             gpio_cmd       => gpio_cmd,
-            uart_cmd       => uart_cmd
+            uart_cmd       => uart_cmd,
+            seg_cmd        => seg_cmd,
+            seg_we         => seg_we
         );
 
     core_inst : entity work.core

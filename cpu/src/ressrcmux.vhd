@@ -8,6 +8,7 @@ entity ressrcmux is
         alu_res : in std_logic_vector(31 downto 0);
         rd : in std_logic_vector(31 downto 0); 
         pc4 : in std_logic_vector(31 downto 0);
+        csr_out : in std_logic_vector(31 downto 0);
         wd : out std_logic_vector(31 downto 0)
     );
 end entity ressrcmux;
@@ -23,6 +24,8 @@ begin
                     wd <= pc4; 
                 when "01" =>
                     wd <= rd;        
+                when "11" =>
+                    wd <= csr_out;
                 when others =>
                     wd <= (others => '0');
             end case;
